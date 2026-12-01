@@ -12,9 +12,12 @@ difference between this proposal and the original ticket text.
 ## 1. Architecture decision (read first)
 
 This code follows the **approved architecture in 6.2 / FTW-28: EC2 + Docker
-Compose** — one application host per environment running the existing
-`infra/compose.*.yaml`, with the data tier as containers in QA and managed
-services in production later.
+Compose** — one application host per environment running `infra/compose.qa.yaml`
+and `infra/compose.prod.yaml` (local development uses `infra/compose.yaml`),
+with the data tier as containers in QA and managed services in production as a
+documented evolution. High availability (Multi-AZ / multiple compute nodes,
+course 1.3 item 17) is **proposed / pending professor confirmation** (ADR-019),
+not yet required or implemented.
 
 The original FTW-48 ticket text proposed a different stack (**ECS + RDS +
 ElastiCache + MongoDB Atlas**). That difference is recorded here as a proposal
