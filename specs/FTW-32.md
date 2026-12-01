@@ -50,8 +50,8 @@ The four criteria of the Jira task, written as Given / When / Then.
 
 | # | Given | When | Then | Status |
 | --- | --- | --- | --- | --- |
-| 1 | A fresh clone with Node 24, pnpm and JDK 21 | The developer runs the build | The frontend apps and packages build with `pnpm turbo run build` and the backend with `./gradlew build` | Marked done in Jira (2026-11-29). In `dev` on 2026-11-30 the root `pnpm build` still runs Turborepo only, so frontend and backend are two commands. To confirm with Bruno (section 8) |
-| 2 | A CI run of the build | Turborepo runs `build`, `test` or `lint` | Unchanged workspaces are taken from the Turbo cache | Marked done in Jira (2026-11-29). The local cache works (`.turbo/` is ignored by Git); `dev` has no `.github/workflows/` yet on 2026-11-30, so the CI cache cannot be checked until the pipeline (FTW-42) is merged |
+| 1 | A fresh clone with Node 24, pnpm and JDK 21 | The developer runs the build | The frontend apps and packages build with `pnpm turbo run build` and the backend with `./gradlew build` | Met in CI: since PR #11 (FTW-42, merged 2026-11-30) `ci.yml` runs `pnpm turbo run lint test build` and `./gradlew build` as two parallel jobs on every PR. Locally the root `pnpm build` still runs Turborepo only, so a single local command stays open (section 8) |
+| 2 | A CI run of the build | Turborepo runs `build`, `test` or `lint` | Unchanged workspaces are taken from the Turbo cache | Met: since PR #11 (FTW-42) the `Frontend (pnpm / turbo)` job of `.github/workflows/ci.yml` restores `.turbo/cache` with `actions/cache`, keyed on `pnpm-lock.yaml`, `turbo.json` and every `package.json`. The local cache also works (`.turbo/` is ignored by Git) |
 | 3 | A new team member | Opens the README | The structure table matches the real folders | Met: README in `dev` (PR #4, FTW-31) |
 | 4 | The task is reviewed | The reviewer looks for its spec | `specs/FTW-32.md` exists and is linked | Met by this file (FTW-36) |
 
@@ -59,17 +59,17 @@ The four criteria of the Jira task, written as Given / When / Then.
 
 | Level | What is tested | Tool | Where it runs |
 | --- | --- | --- | --- |
-| Build | Every JavaScript workspace builds | `pnpm turbo run build` | Local now; CI on every PR after FTW-42 |
-| Lint | TypeScript checks of every workspace | `pnpm turbo run lint` | Local now; CI after FTW-42 |
-| Unit (backend) | The Spring Boot context of each service starts | `./gradlew check` (JUnit 5, one `*ApplicationTests` per service) | Local now; CI after FTW-42 |
+| Build | Every JavaScript workspace builds | `pnpm turbo run build` | Local and CI on every PR (`ci.yml`, FTW-42) |
+| Lint | TypeScript checks of every workspace | `pnpm turbo run lint` | Local and CI on every PR (`ci.yml`, FTW-42) |
+| Unit (backend) | The Spring Boot context of each service starts | `./gradlew check` (JUnit 5, one `*ApplicationTests` per service) | Local and CI on every PR (`./gradlew build` in `ci.yml`, FTW-42) |
 | Manual | A fresh clone follows the README and builds without help | README steps | Developer laptop (Windows and Linux) |
 
 No product test cases of 8.1 apply: the task has no user-facing behaviour.
 
 ## 6. Observability (ODD)
 
-Not applicable: the task adds no runtime code. Build logs of the pipeline are the evidence once
-FTW-42 exists.
+Not applicable: the task adds no runtime code. The build logs of the CI pipeline (`ci.yml`,
+FTW-42) are the evidence.
 
 ## 7. QA and production impact
 
@@ -84,11 +84,13 @@ FTW-42 exists.
 
 ## 8. Risks and open points
 
-- **Evidence of criteria 1 and 2:** Jira marks them done, but `dev` (checked on 2026-11-30,
-  commit `7e55696`) has no workflow in `.github/workflows/` and the root `pnpm build` does not
-  call Gradle. Bruno confirms where the evidence is, or it moves to FTW-42 (CI/CD pipeline).
-  Options for one command: a Turborepo task that calls `./gradlew build`, or a root script that
-  runs both.
+- **Evidence of criteria 1 and 2 (updated 2026-12-01, `dev` at `f1f4bf2`):** the CI part is
+  closed. PR #11 (FTW-42) added `.github/workflows/ci.yml`, which builds the frontend with
+  Turborepo (with the `.turbo/cache` cache) and the backend with Gradle on every PR. The first
+  check, on 2026-11-30 at commit `7e55696`, was made before that merge.
+- **One local build command (still open):** the root `pnpm build` does not call Gradle, so a
+  developer still runs two commands. Options: a Turborepo task that calls `./gradlew build`, or
+  a root script that runs both. Owner: Bruno (FTW-32) or a follow-up task.
 - **Jira text and final folders:** the Jira task proposed `apps/backend`, `apps/web` and
   `apps/gateway`; the merged layout uses `backend/*` and `apps/fleet`, as in Confluence 6.1.
   This spec follows the merged layout.
@@ -96,6 +98,8 @@ FTW-42 exists.
 ## 9. Links
 
 - Jira: [FTW-32](https://brunosapedro123.atlassian.net/browse/FTW-32); follow-ups FTW-33, FTW-42, FTW-47
+- CI evidence: PR #11 (`feature/FTW-42-ci-cd` → `dev`), `.github/workflows/ci.yml`,
+  `docs/devops/ci-cd.md`
 - Confluence: 1.3 Scope and technology checklist, 6.1 Containers, CI/CD and PR workflow, 9. Decisions
 - Commits: `11d095a` scaffold, `5bb8d08` and `758b44d` Gradle 8.14.8 and Spring Boot 4.1.3,
   `79656db` Node 24 and pnpm only, `823a3ad` pinned image tags

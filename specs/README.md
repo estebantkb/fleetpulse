@@ -16,6 +16,11 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`_template.md`](_template.md) | The template. Copy it for every task |
 | `FTW-<n>.md` | The spec of one task, named with its Jira key |
 | [`FTW-32.md`](FTW-32.md) | Complete example: the monorepo task |
+| [`FTW-36.md`](FTW-36.md) | SDD template task (this folder) |
+| [`FTW-41.md`](FTW-41.md) | Keycloak realm for production and Tauri client (retroactive) |
+| [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
+| [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
+| [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
 
 ## How to use it
 
@@ -38,3 +43,10 @@ check that the PR matches its spec, as part of the
 [Definition of Done](../docs/definition-of-done.md) ("SDD specs updated").
 Spikes and documentation-only tasks may write "not applicable" in the sections that do not
 apply, but still need the spec.
+
+## Retroactive specs
+
+A Sprint 2 task that was merged before its spec existed (FTW-41, FTW-42, FTW-48 and FTW-50)
+gets a retroactive spec written from the merged code, like `FTW-32.md`. It records the
+evidence for each criterion and marks with **To confirm** anything the repository cannot
+prove. It never replaces the rule above for the tasks that have not started yet.
