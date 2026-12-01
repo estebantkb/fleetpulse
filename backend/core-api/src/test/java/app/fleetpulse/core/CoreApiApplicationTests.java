@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi;
+package app.fleetpulse.core;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
