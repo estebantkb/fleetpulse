@@ -1,154 +1,94 @@
 # FTW-50 — API Gateway (Spring Cloud Gateway)
 
-`backend/api-gateway` deja de ser un esqueleto webmvc y pasa a ser el borde HTTP
-reactivo de la API: valida el JWT de Keycloak, aplica rate limit por ruta sobre
-Redis, enruta a `core-api` / `assistant` y agrega cabeceras de seguridad y
-`X-Request-Id`.
+`backend/api-gateway` is the reactive HTTP edge for the API: it validates the Keycloak JWT, applies per-route fixed-window rate limiting backed by Redis, routes requests to `core-api` and `assistant`, and adds security headers and `X-Request-Id`.
 
-## Stack y versiones
+## Stack and versions
 
-| Elemento | Versión | Nota |
+| Component | Version | Note |
 | --- | --- | --- |
-| Spring Boot | 4.1.3 | BOM del `build.gradle.kts` raíz |
-| Spring Cloud train | `2025.1.5` | Built against Boot 4.0/4.1 (Framework 7.0.x). `2026.0.0` exige Boot 4.2 y quedaría por delante del Boot del repo |
-| Gateway starter | `spring-cloud-starter-gateway-server-webflux` 5.0.5 | En SCG 5.x el starter se llama así; `spring-cloud-starter-gateway` quedó en 4.3.5 / Boot 3.5 |
+| Spring Boot | 4.1.3 | Root `build.gradle.kts` BOM |
+| Spring Cloud train | `2025.1.5` | Built against Boot 4.0/4.1 (Framework 7.0.x); `2026.0.0` targets Boot 4.2 |
+| Gateway starter | `spring-cloud-starter-gateway-server-webflux` | SCG 5.x WebFlux starter; BOM imported in `backend/api-gateway/build.gradle.kts` |
 
-El BOM de Spring Cloud se importa **en el `build.gradle.kts` del módulo**, porque
-el build raíz solo importa el BOM de Spring Boot.
+> **Property prefix:** in Spring Cloud Gateway 5.x (train `2025.1.x`), all gateway properties live under `spring.cloud.gateway.server.webflux.*`, not `spring.cloud.gateway.*`.
 
-> **Prefijo de propiedades:** en SCG 5.x todo vive bajo
-> `spring.cloud.gateway.server.webflux.*`, no bajo `spring.cloud.gateway.*`.
-> Verificado con `GatewayProperties.PREFIX` en el jar resuelto.
+## Implementation
 
-## Qué se implementa
+### Routes (`backend/api-gateway/src/main/resources/application.yml`)
 
-### Rutas (`application.yml`)
+| Route ID | Path | Upstream | Variable |
+| --- | --- | --- | --- |
+| `track`, `track-root` | `/api/public/track/**`, `/api/public/track` | `core-api` | `CORE_API_URI` (`http://core-api:8081`) |
+| `osmand`, `osmand-sub` | `/api/osmand`, `/api/osmand/**` | `core-api` | `CORE_API_URI` (`http://core-api:8081`) |
+| `api` | `/api/**` | `core-api` | `CORE_API_URI` (`http://core-api:8081`) |
+| `graphql`, `graphql-sub` | `/graphql`, `/graphql/**` | `core-api` | `CORE_API_URI` (`http://core-api:8081`) |
+| `ws` | `/ws/**` | `core-api` (WebSocket) | `CORE_API_URI` (`http://core-api:8081`) |
+| `assistant` | `/assistant/**` | `assistant` | `ASSISTANT_URI` (`http://assistant:8080`) |
 
-| Ruta | Destino | Variable |
-| --- | --- | --- |
-| `/api/public/track/**` | `core-api` | `CORE_API_URI` |
-| `/api/osmand`, `/api/osmand/**` | `core-api` | `CORE_API_URI` |
-| `/api/**` | `core-api` | `CORE_API_URI` |
-| `/graphql`, `/graphql/**` | `core-api` | `CORE_API_URI` |
-| `/ws/**` | `core-api` (WebSocket) | `CORE_API_URI` |
-| `/assistant/**` | `assistant` | `ASSISTANT_URI` |
+Order matters: the public routes with dedicated rate limits (`/api/public/track/**` and `/api/osmand/**`) must be declared before `/api/**`. There is **no** route to `gps-gateway` in `application.yml`; Coban GPS103 devices connect directly over TCP 5001 to `gps-gateway`.
 
-Los nombres por defecto (`http://core-api:8081`, `http://assistant:8080`) salen
-de Confluence 4.2. El orden importa: las rutas públicas con límite propio van
-antes de `/api/**`.
+### Security
 
-### Seguridad
+- `SecurityConfig` (`@EnableWebFluxSecurity`): all routes require a valid JWT except `OPTIONS` preflight requests and the explicit list in `fleetpulse.gateway.security.public-paths` (`/actuator/health`, `/actuator/info`, `/healthz`, `/api/public/**`, `/api/osmand`, `/api/osmand/**`, `/api/positions`).
+- JWT validation uses `issuer-uri` (`KEYCLOAK_ISSUER_URI`). Missing or invalid tokens return **401** at the edge without reaching the backend.
+- Stateless edge: CSRF, HTTP Basic, form login, and logout are disabled.
+- CORS is configured centrally under `spring.cloud.gateway.server.webflux.globalcors` (`CORS_ALLOWED_ORIGINS`).
 
-- `SecurityConfig` con `@EnableWebFluxSecurity`: todo exige JWT salvo las rutas
-  públicas explícitas de `fleetpulse.gateway.security.public-paths`
-  (`/actuator/health`, `/actuator/info`, `/healthz`, `/api/public/**`,
-  `/api/osmand/**`, `/api/positions`), más el preflight `OPTIONS`.
-- El decoder se configura con `issuer-uri` (`KEYCLOAK_ISSUER_URI`). Token
-  ausente o inválido → **401** y la petición nunca llega al backend.
-- Stateless en el borde: CSRF, basic, form login y logout desactivados.
-- CORS centralizado en `spring.cloud.gateway.server.webflux.globalcors`
-  (`CORS_ALLOWED_ORIGINS`).
+### Rate limiting (custom Redis fixed window)
 
-### Rate limit (`RequestRateLimiter` + Redis)
+The gateway implements a custom **fixed-window** counter over Redis (`RedisWindowRateLimiter` + `RedisRateLimitStore`), not a sliding window or Spring Cloud Gateway's default token-bucket `RedisRateLimiter`.
 
-Formato de llave documentado en Confluence 5.3:
+Key format (`application.yml` and Confluence 5.3):
 
-```
-ratelimit:{scope}:{key}:{window}
+```text
+ratelimit:{scope}:{key}:{bucket}
 ```
 
-- `scope` = id de la ruta del gateway (`track`, `osmand`, `api`, ...),
-  `key` = lo que devuelve `ClientKeyResolver`,
-  `window` = número de ventana (`epochSecond / windowSeconds`), no el timestamp.
-- `ClientKeyResolver` resuelve la clave en este orden: IMEI (`X-IMEI` o query
-  `imei`) → usuario (`sub` del JWT) → IP del cliente (primera de
-  `X-Forwarded-For` si hay proxy delante).
-- `RedisWindowRateLimiter` es el bean `rateLimiter` (`@Primary`, por delante del
-  `redisRateLimiter` que trae Spring Cloud Gateway) y devuelve
-  `X-RateLimit-Limit`, `X-RateLimit-Remaining` y `Retry-After`.
-- `default-filters` aplica `RequestRateLimiter` a **todas** las rutas con
-  `status-code: TOO_MANY_REQUESTS`.
-- **Fail-open:** si Redis falla se permite la petición y se loguea un warning;
-  el borde no cae por el límite.
-- Límites por ruta: `track` 5/min por IP, `osmand` 1/min por IMEI, `api` 60/min,
-  `graphql` 30/min, `assistant` 30/min (ajustables en `fleetpulse.ratelimit`).
+- `scope`: gateway route ID (`track`, `osmand`, `api`, `graphql`, `ws`, `assistant`, or `default`).
+- `key`: resolved by `ClientKeyResolver` (`@Primary` bean `keyResolver`) in precedence order:
+  1. `imei:<value>` from header `X-IMEI` or query parameter `imei`
+  2. `user:<sub/principal>` from the authenticated JWT
+  3. `ip:<addr>` from the first address in `X-Forwarded-For` or the remote socket address
+- `bucket`: fixed-window index (`Instant.now().getEpochSecond() / windowSeconds`), with default `window-seconds: 60`.
+- `RedisWindowRateLimiter` (`@Primary` bean `rateLimiter`) is wired into Spring Cloud Gateway's `RequestRateLimiter` default filter (`status-code: TOO_MANY_REQUESTS`, `deny-empty-key: true`) and returns `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` (when exhausted).
+- `RedisRateLimitStore` implements `RateLimitStore` with Redis `INCR` plus `EXPIRE` only on the first increment (`count == 1`), so the window does not slide on subsequent requests.
+- **Fail-open:** if Redis fails or returns empty, the request is allowed and a warning is logged so the edge does not go down.
+- Configured per-route limits (`fleetpulse.ratelimit`, `window-seconds: 60`, `default-rate: 20`): `track` / `track-root`: `5`, `osmand` / `osmand-sub`: `1`, `api`: `60`, `graphql` / `graphql-sub`: `30`, `ws`: `60`, `assistant`: `30`.
+- The gateway uses Redis only for rate-limit counters (no Redis Pub/Sub).
 
-`RateLimitStore` es la interfaz del contador: `RedisRateLimitStore` es la
-implementación de QA/PROD (`INCR` + `EXPIRE` solo en el primer incremento, para
-no reiniciar la ventana en cada petición).
+### Global filters
 
-### Filtros globales
-
-- `RequestIdWebFilter` (orden máximo): genera `X-Request-Id` si no viene, lo
-  propaga al backend, lo devuelve en la respuesta y lo loguea como parámetro
-  explícito (no MDC: en Reactor el hilo cambia). Se aplica también a las 401.
-- `SecurityHeadersWebFilter`: CSP, HSTS, `X-Content-Type-Options`,
-  `X-Frame-Options`, `Referrer-Policy` y elimina `Server`. No sobrescribe
-  cabeceras que el backend ya haya enviado.
+- `RequestIdWebFilter` (highest precedence): generates `X-Request-Id` when missing, forwards it downstream, returns it in the response (including 401 responses), and logs it explicitly.
+- `SecurityHeadersWebFilter`: sets CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`, removes `Server`, and avoids overwriting headers already set by upstream services.
 
 ## Tests
 
-`./gradlew :backend:api-gateway:test` → **10 tests, 0 fallos** (BUILD SUCCESSFUL).
+`./gradlew :backend:api-gateway:test` runs 10 tests in `ApiGatewayApplicationTests`:
 
-| Test | Comprueba |
+| Test | Verifies |
 | --- | --- |
-| `healthIsPublicAndDoesNotNeedToken` | `/actuator/health` sin JWT → 200 |
-| `withoutTokenReturns401AndNeverReachesBackend` | Sin token → 401 y el stub del backend no recibe nada |
-| `invalidTokenReturns401` | Token con firma inválida → 401 |
-| `validTokenIsProxiedToCoreApi` | Token válido → 200 con el cuerpo del backend |
-| `exceedingRateLimitReturns429` | 2ª petición sobre el límite → 429 + `X-RateLimit-Limit` + `Retry-After` |
-| `publicTrackDoesNotRequireToken` | `/api/public/track/{token}` sin JWT → 200 |
-| `requestIdIsGeneratedWhenMissing` | Se genera `X-Request-Id` si el cliente no lo manda |
-| `requestIdFromClientIsEchoedAndPropagated` | Se respeta el del cliente y llega al backend |
-| `requestIdIsPresentOnUnauthorizedResponsesToo` | También en respuestas 401 |
-| `securityHeadersArePresent` | CSP, HSTS, nosniff, DENY |
+| `healthIsPublicAndDoesNotNeedToken` | `/actuator/health` without JWT → 200 |
+| `withoutTokenReturns401AndNeverReachesBackend` | Missing token → 401 and backend stub is not called |
+| `invalidTokenReturns401` | Invalid JWT signature → 401 |
+| `validTokenIsProxiedToCoreApi` | Valid token → 200 with upstream body |
+| `exceedingRateLimitReturns429` | Request over limit → 429 + `X-RateLimit-Limit` + `Retry-After` |
+| `publicTrackDoesNotRequireToken` | `/api/public/track/{token}` without JWT → 200 |
+| `requestIdIsGeneratedWhenMissing` | `X-Request-Id` is generated if absent |
+| `requestIdFromClientIsEchoedAndPropagated` | Client `X-Request-Id` is echoed and forwarded |
+| `requestIdIsPresentOnUnauthorizedResponsesToo` | `X-Request-Id` is present on 401 responses |
+| `securityHeadersArePresent` | CSP, HSTS, `nosniff`, `DENY` headers |
 
-**Diseño de las pruebas** (el plan lo permite cuando Docker no está disponible):
+Test setup uses an in-process JDK HTTP stub (`com.sun.net.httpserver`), `@MockitoBean ReactiveJwtDecoder`, and an in-memory `RateLimitStore` (`InMemoryRateLimitStore`, `@Primary` in tests) with `management.health.redis.enabled=false` (no Testcontainers/Docker required).
 
-- El backend se sustituye por un **stub HTTP del JDK** (`com.sun.net.httpserver`)
-  que devuelve JSON y registra el `X-Request-Id` recibido; la URL se inyecta con
-  `@DynamicPropertySource` (`CORE_API_URI`).
-- El decoder de Keycloak se sustituye con `@MockitoBean ReactiveJwtDecoder`
-  (no hay IdP en las pruebas).
-- El rate limit usa un **contador en memoria** (`InMemoryRateLimitStore`, bean
-  `@Primary` sobre `RateLimitStore`) con la misma semantica que Redis, limpio en
-  cada `@BeforeEach`. El plan permite mockear el `RateLimiter` cuando no hay
-  Redis/Docker; el daemon de Docker no está levantado en este entorno, así que
-  no se usan Testcontainers.
-- `management.health.redis.enabled=false` en las properties de test: sin Redis
-  el indicador de salud marcaría DOWN (503) en `/actuator/health`.
+## Docker Compose
 
-## Compose
+The `api-gateway` service is defined in `infra/compose.yaml` (local) as well as `infra/compose.qa.yaml` and `infra/compose.prod.yaml`:
 
-Se agregó el servicio `api-gateway` a `infra/compose.yaml` (no estaba):
+- Local (`infra/compose.yaml`): builds from `backend/api-gateway/Dockerfile`, publishes host port `${GATEWAY_PORT:-8081}` → container port `8080` (Keycloak uses host port `8080`), depends on `redis` and `keycloak`, and configures `CORE_API_URI`, `ASSISTANT_URI`, `KEYCLOAK_ISSUER_URI`, `REDIS_HOST`, `REDIS_PORT`, and `CORS_ALLOWED_ORIGINS`.
+- `.env.example` provides local placeholders for `GATEWAY_PORT`, `CORE_API_URI`, `ASSISTANT_URI`, and `REDIS_HOST`.
 
-- `build` desde `backend/api-gateway/Dockerfile` (multi-stage, JRE 21,
-  usuario no root). El `Dockerfile` y el `.dockerignore` los aporta **FTW-42**
-  (CI/CD); este ticket no los duplica para evitar conflictos al fusionar.
-- Puerto del host `${GATEWAY_PORT:-8081}` → 8080 interno (Keycloak ya publica
-  8080 en el host).
-- Variables alineadas: `CORE_API_URI`, `ASSISTANT_URI`, `KEYCLOAK_ISSUER_URI`,
-  `REDIS_HOST`/`REDIS_PORT`, `CORS_ALLOWED_ORIGINS`.
-- `depends_on: redis, keycloak`.
-- `.env.example` actualizado con `GATEWAY_PORT`, `CORE_API_URI`,
-  `ASSISTANT_URI` y `REDIS_HOST`.
+## Notes on documentation alignment
 
-Validación: `docker compose -f infra/compose.yaml config -q` → **exit 0**.
-
-## Validación ejecutada
-
-```
-./gradlew :backend:api-gateway:test --rerun-tasks   -> exit 0, BUILD SUCCESSFUL
-   10 tests, 0 failures, 0 errors, 0 skipped (0.68s)
-docker compose -f infra/compose.yaml config -q      -> exit 0
-```
-
-## Diferencias con la documentación
-
-- **Prefijo SCG:** los ejemplos de la Confluence usan `spring.cloud.gateway.*`;
-  con la versión resuelta (5.0.5) el prefijo real es
-  `spring.cloud.gateway.server.webflux.*`.
-- **Puerto del gateway:** 4.2 lo sitúa en `8080` interno (así está en compose,
-  dentro de la red). En el host, `8081` para no chocar con Keycloak.
-- **`/api/positions`:** en 4.2 es ruta pública; aquí se lista en
-  `public-paths` y enruta por la regla `/api/**`.
+- **SCG prefix:** Spring Cloud Gateway 5.x uses `spring.cloud.gateway.server.webflux.*`, not `spring.cloud.gateway.*`.
+- **Gateway port:** internal port is `8080`; local host port is `8081` to avoid colliding with Keycloak on `8080`.
+- **Public routes:** `/api/positions` is listed in `public-paths` and routed by `/api/**` to `core-api`; `/api/public/track/**` and `/api/osmand/**` are also routed to `core-api`.
