@@ -15,6 +15,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | --- | --- |
 | [`_template.md`](_template.md) | The template. Copy it for every task |
 | `FTW-<n>.md` | The spec of one task, named with its Jira key |
+| [`FTW-16.md`](FTW-16.md) | OpenAPI contract of the REST API (`packages/contracts/`) |
 | [`FTW-32.md`](FTW-32.md) | Complete example: the monorepo task |
 | [`FTW-36.md`](FTW-36.md) | SDD template task (this folder) |
 | [`FTW-41.md`](FTW-41.md) | Keycloak realm for production and Tauri client (retroactive) |
