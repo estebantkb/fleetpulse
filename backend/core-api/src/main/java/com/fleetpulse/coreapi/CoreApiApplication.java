@@ -1,4 +1,4 @@
-package app.fleetpulse.core;
+package com.fleetpulse.coreapi;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
