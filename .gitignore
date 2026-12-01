@@ -44,3 +44,7 @@ backend.hcl
 # OS
 .DS_Store
 Thumbs.db
+
+# Local AI / Tooling
+.codegraph/
+CLAUDE.md
