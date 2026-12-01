@@ -1,8 +1,9 @@
 # FTW-5: PostgreSQL Entity-Relationship Diagram (ERD)
 
 Confluence page: `5. Data > 5.1 PostgreSQL entity-relationship diagram` (`7307290`).
+Schema file: `infra/db/postgres/schema.sql`.
 
-> Note: Immutable engine and door command audit history (`command_audit`) lives in **Amazon DynamoDB** (`FTW-96`, `5.4`, `ADR-025`). PostgreSQL stores operational state (`vehicle_command`, `engine_request`).
+> Note: Immutable engine and door command audit history (`command_audit`) lives in **Amazon DynamoDB** (`FTW-96`, `5.4`, `ADR-025`). PostgreSQL stores operational state (`vehicle_command`, `engine_request`) only; there is no `command_audit_event` table in PostgreSQL.
 
 ```mermaid
 erDiagram
