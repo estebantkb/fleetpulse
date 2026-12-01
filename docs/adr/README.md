@@ -9,7 +9,7 @@ This directory contains the Architecture Decision Records for **FleetPulse**, mi
 | ADR-001 | Frontend framework | Accepted | [ADR-001-frontend-framework.md](ADR-001-frontend-framework.md) |
 | ADR-002 | Backend framework | Accepted | [ADR-002-backend-framework.md](ADR-002-backend-framework.md) |
 | ADR-003 | Identity | Accepted | [ADR-003-identity.md](ADR-003-identity.md) |
-| ADR-004 | Data stores | Accepted | [ADR-004-data-stores.md](ADR-004-data-stores.md) |
+| ADR-004 | Data stores | Accepted (extended by ADR-025) | [ADR-004-data-stores.md](ADR-004-data-stores.md) |
 | ADR-005 | Communication methods | Accepted | [ADR-005-communication-methods.md](ADR-005-communication-methods.md) |
 | ADR-006 | Landing page | Accepted; Strapi or Contentful still open | [ADR-006-landing-page.md](ADR-006-landing-page.md) |
 | ADR-007 | Payments | Accepted; provider chosen in Sprint 4 | [ADR-007-payments.md](ADR-007-payments.md) |
@@ -29,6 +29,12 @@ This directory contains the Architecture Decision Records for **FleetPulse**, mi
 | ADR-021 | Testing | Accepted | [ADR-021-testing.md](ADR-021-testing.md) |
 | ADR-022 | Images registry | Accepted | [ADR-022-images-registry.md](ADR-022-images-registry.md) |
 | ADR-023 | Desktop and Android packaging | Accepted | [ADR-023-tauri-packaging.md](ADR-023-tauri-packaging.md) |
+| ADR-024 | Rebuild on the new monorepo vs extend the prototype | Proposed | [ADR-024-monorepo-rebuild.md](ADR-024-monorepo-rebuild.md) |
+| ADR-025 | Fourth database (DynamoDB) vs immutable PostgreSQL for command audit | Accepted | [ADR-025-dynamodb-command-audit.md](ADR-025-dynamodb-command-audit.md) |
+| ADR-026 | Container image registry — Docker Hub vs GHCR | Proposed | [ADR-026-container-image-registry.md](ADR-026-container-image-registry.md) |
+| ADR-027 | Microfrontends — React-only independent builds vs Module Federation + Vue 3 | Proposed | [ADR-027-microfrontends-strategy.md](ADR-027-microfrontends-strategy.md) |
+| ADR-028 | gRPC for GPS ingestion — optional vs discarded | Proposed | [ADR-028-grpc-gps-ingestion.md](ADR-028-grpc-gps-ingestion.md) |
+| ADR-029 | Design principles and where they are applied | Proposed | [ADR-029-design-principles.md](ADR-029-design-principles.md) |
 
 ## ADR Template
 
