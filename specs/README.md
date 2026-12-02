@@ -22,6 +22,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
 | [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
+| [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak Resource Server in core-api |
 
 ## How to use it
 
