@@ -20,6 +20,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-36.md`](FTW-36.md) | SDD template task (this folder) |
 | [`FTW-41.md`](FTW-41.md) | Keycloak realm for production and Tauri client (retroactive) |
 | [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
+| [`FTW-47.md`](FTW-47.md) | Images on Docker Hub and manual deployment runbook for QA and PROD |
 | [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
