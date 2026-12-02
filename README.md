@@ -82,7 +82,7 @@ build), `.env.example` (environment variables), `.node-version` (Node.js version
    pnpm --filter @fleetpulse/fleet dev      # fleet app
    pnpm --filter @fleetpulse/customer dev   # customer page
    pnpm --filter @fleetpulse/landing dev    # landing page
-   ./gradlew :backend:core-api:bootRun --args='--server.port=8081'   # a backend service
+   # See "Run the vehicle list locally" for the core API.
    ```
 
 Frontend-only mode: steps 3 and 5 are not needed to work on the screens; run step 4 and the `dev`
@@ -95,13 +95,76 @@ command of the app.
 | 5173 | Fleet app (Vite). A second Vite app takes the next free port, usually 5174 |
 | 4321 | Landing page (Astro) |
 | 8080 | Keycloak (admin console at http://localhost:8080) |
-| 8081 | Backend service started with `--server.port=8081` (Spring Boot uses 8080 by default, which Keycloak already uses) |
+| 8081 | API Gateway |
+| 8083 | Core API when started with the vehicle-list commands below |
 | 5432 | PostgreSQL 16 + pgvector |
 | 27017 | MongoDB |
 | 6379 | Redis |
 
 Stop the infrastructure with `docker compose -f infra/compose.yaml down` (add `-v` to delete the
 local data).
+
+### Run the vehicle list locally
+
+1. From the repository root, start PostgreSQL, MongoDB, Redis and Keycloak.
+   Use the defaults in `.env.example` for this walkthrough.
+
+   ```bash
+   docker compose -f infra/compose.yaml up -d postgres mongodb redis keycloak
+   ```
+
+   With Podman, replace `docker compose` with `podman-compose` and run the seed command
+   below with `CONTAINER_ENGINE=podman`. The Compose mounts use `z` to let containers
+   read their initialization files on SELinux systems.
+
+2. Start Core API in a separate terminal. Adjust these settings if you changed the local
+   ports or passwords. Core API listens on port 8083 in this walkthrough.
+
+   ```bash
+   export SPRING_PROFILES_ACTIVE=local SERVER_ADDRESS=127.0.0.1 SERVER_PORT=8083
+   export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/fleetpulse
+   export SPRING_DATASOURCE_USERNAME=fleetpulse SPRING_DATASOURCE_PASSWORD=fleetpulse_dev_password
+   export SPRING_MONGODB_URI=mongodb://fleetpulse:fleetpulse_dev_password@localhost:27017/fleetpulse
+   export SPRING_DATA_REDIS_HOST=localhost
+   export KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/fleetpulse
+   ./gradlew :backend:core-api:bootRun
+   ```
+
+   Run `curl -fsS http://localhost:8083/actuator/health` from another terminal.
+   Expect `UP` for `db`, `mongo` and `redis`.
+
+3. Open the [local Keycloak admin console](http://localhost:8080/admin/) and select the
+   `fleetpulse` realm. Create an enabled demo user with a permanent password and no
+   required actions. Create an OpenID Connect client called `fleetpulse-local-cli`
+   with **Client authentication** off, **Standard flow** off and **Direct access grants** on.
+   Use this test client only in local Keycloak. The web and native apps use their own clients.
+
+4. Get a token, read its user ID (`sub`), and load the demo vehicles. These commands use
+   Bash and `jq`.
+
+   ```bash
+   ISSUER=http://localhost:8080/realms/fleetpulse
+   read -r -p 'Demo username: ' DEMO_USER
+   read -r -s -p 'Demo password: ' DEMO_PASSWORD
+   printf '\n'
+
+   TOKEN=$(curl -fsS "$ISSUER/protocol/openid-connect/token" \
+     --data grant_type=password --data client_id=fleetpulse-local-cli --data scope=openid \
+     --data-urlencode "username=$DEMO_USER" --data-urlencode "password=$DEMO_PASSWORD" |
+     jq -er '.access_token')
+   unset DEMO_PASSWORD
+
+   DEMO_SUB=$(curl -fsS "$ISSUER/protocol/openid-connect/userinfo" \
+     -H "Authorization: Bearer $TOKEN" | jq -er '.sub')
+   bash infra/db/demo/seed-vehicles.sh "$DEMO_SUB"
+
+   curl -fsS http://localhost:8083/api/v1/vehicles -H "Authorization: Bearer $TOKEN" | jq .
+   unset TOKEN
+   ```
+
+   Expect `DEMO-001` online for 30 seconds after seeding, `DEMO-002` offline, and
+   `DEMO-003` without a `live` field. Refresh the demo position by rerunning the seed.
+   A request without a token returns HTTP 401.
 
 ## Tests
 

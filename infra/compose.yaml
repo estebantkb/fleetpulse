@@ -2,7 +2,7 @@
 # Local development infrastructure (FTW-32 + FTW-5/6/7/28/96).
 services:
   postgres:
-    image: pgvector/pgvector:0.8.7-pg16
+    image: docker.io/pgvector/pgvector:0.8.7-pg16
     container_name: fleetpulse-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-fleetpulse}
@@ -12,8 +12,8 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro
-      - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro,z
+      - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro,z
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fleetpulse} -d ${POSTGRES_DB:-fleetpulse}"]
       interval: 10s
@@ -21,7 +21,7 @@ services:
       retries: 10
 
   mongodb:
-    image: mongo:8.0.38
+    image: docker.io/library/mongo:8.0.38
     container_name: fleetpulse-mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-fleetpulse}
@@ -33,8 +33,8 @@ services:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
       - mongodb_data:/data/db
-      - ./db/mongo/init-mongo.js:/docker-entrypoint-initdb.d/10-init-mongo.js:ro
-      - ./db/mongo/init-users.js:/docker-entrypoint-initdb.d/20-init-users.js:ro
+      - ./db/mongo/init-mongo.js:/docker-entrypoint-initdb.d/10-init-mongo.js:ro,z
+      - ./db/mongo/init-users.js:/docker-entrypoint-initdb.d/20-init-users.js:ro,z
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet -u ${MONGO_INITDB_ROOT_USERNAME:-fleetpulse} -p ${MONGO_INITDB_ROOT_PASSWORD:-fleetpulse_dev_password} --authenticationDatabase admin --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1"]
       interval: 10s
@@ -42,7 +42,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7.4.12-alpine
+    image: docker.io/library/redis:7.4.12-alpine
     container_name: fleetpulse-redis
     command:
       - redis-server
@@ -105,7 +105,7 @@ services:
       KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:-change-me}
       FLEETPULSE_DOMAIN: ${FLEETPULSE_DOMAIN:-fleetpulse.example.com}
     volumes:
-      - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak:/opt/keycloak/data/import:ro,z
     ports:
       - "${KEYCLOAK_PORT:-8080}:8080"
 
