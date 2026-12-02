@@ -13,6 +13,7 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
   - `fleetpulse-web` — public, Authorization Code + PKCE (`S256`), redirects for local (`http://localhost:5173/callback`), QA (`https://qa.<domain>/callback`) and PROD (`https://<domain>/callback`)
   - `fleetpulse-backend` — confidential service account (`KEYCLOAK_BACKEND_SECRET` injected via `${env.KEYCLOAK_BACKEND_SECRET}`)
   - `fleetpulse-app` — public, Authorization Code + PKCE (`S256`) for Tauri desktop & Android (`tauri://localhost`, `http://localhost:1420/callback`, `fleetpulse://auth/callback`)
+  - `fleetpulse-postman` — public, Authorization Code + PKCE (`S256`) for the shared Postman workspace (`https://oauth.pstmn.io/v1/callback`, `https://oauth.pstmn.io/v1/browser-callback`)
 - **Security rules:**
   - `passwordPolicy`: min 8 characters, upper/lower/digit, not username, password history 3
   - `bruteForceProtected`: max 5 failures, 60s increment, 15m max lockout, 12h reset
@@ -58,3 +59,16 @@ docker cp fleetpulse-keycloak:/tmp/realm-fleetpulse.json infra/keycloak/realm-fl
 ```
 
 After exporting, verify that `fleetpulse-backend.secret` is replaced with `${env.KEYCLOAK_BACKEND_SECRET}` and that no `users` block or plaintext secrets appear in the diff before committing.
+
+## One-time manual client creation in QA and PROD (`fleetpulse-postman`)
+
+Keycloak's `--import-realm` skips realms that already exist in the database, so adding `fleetpulse-postman` to `infra/keycloak/realm-fleetpulse.json` only applies to fresh realms. In existing QA and PROD environments, create the client once in the Keycloak Admin Console under the `fleetpulse` realm:
+
+1. Go to **Clients -> Create client**.
+2. Set **Client type** to `OpenID Connect` and **Client ID** to `fleetpulse-postman`.
+3. Under **Capability config**, keep **Client authentication** OFF (public client), enable **Standard flow** only, and leave **Direct access grants**, **Implicit flow**, and **Service accounts roles** OFF.
+4. Under **Login settings**, set **Valid redirect URIs** to:
+   - `https://oauth.pstmn.io/v1/callback`
+   - `https://oauth.pstmn.io/v1/browser-callback`
+   and **Web origins** to `https://oauth.pstmn.io`.
+5. Save, then open **Advanced** and set **Proof Key for Code Exchange Code Challenge Method** to `S256`.
