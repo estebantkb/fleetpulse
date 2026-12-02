@@ -106,6 +106,8 @@ local data).
 
 ### Run the vehicle list locally
 
+This walkthrough checks Core API directly with a Keycloak token and `curl`.
+
 1. From the repository root, start PostgreSQL, MongoDB, Redis and Keycloak.
    Use the defaults in `.env.example` for this walkthrough.
 
@@ -134,8 +136,9 @@ local data).
    Expect `UP` for `db`, `mongo` and `redis`.
 
 3. Open the [local Keycloak admin console](http://localhost:8080/admin/) and select the
-   `fleetpulse` realm. Create an enabled demo user with a permanent password and no
-   required actions. Create an OpenID Connect client called `fleetpulse-local-cli`
+   `fleetpulse` realm. Create an enabled demo user with a first name, last name and email.
+   Set a permanent password and leave the required actions empty.
+   Create an OpenID Connect client called `fleetpulse-local-cli`
    with **Client authentication** off, **Standard flow** off and **Direct access grants** on.
    Use this test client only in local Keycloak. The web and native apps use their own clients.
 
