@@ -22,6 +22,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
 | [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
+| [`FTW-51.md`](FTW-51.md) | Shared Postman workspace with QA and PROD environments |
 
 ## How to use it
 
