@@ -43,6 +43,7 @@ and WebView2. See Confluence *4.9 Frontend architecture* and *11.3 Frontend spik
 | `infra` | Local Docker Compose stack (PostgreSQL 16 + pgvector, MongoDB, Redis, Keycloak 26) |
 | `tests/e2e` | End-to-end test suite (Playwright) |
 | `tests/load` | Load and performance tests (k6) |
+| `tests/postman` | Shared Postman collection and environments ([README](tests/postman/README.md)) |
 | `docs` | Architecture decisions (`adr/`), DevOps notes, sprint notes and the [Definition of Done](docs/definition-of-done.md) |
 | `specs` | SDD feature specifications (`FTW-xx.md`) |
 | `spikes` | Short learning exercises (for example `spikes/ftw-25`, FTW-25), outside the pnpm workspaces. Install each one with `pnpm install --ignore-workspace` inside its folder |
@@ -178,7 +179,7 @@ pnpm turbo run lint   # TypeScript checks
 ./gradlew check       # backend tests and checks, as in CI
 ```
 
-End-to-end tests go in `tests/e2e` (Playwright) and load tests in `tests/load` (k6). The test
+End-to-end tests go in `tests/e2e` (Playwright), load tests in `tests/load` (k6), and API smoke tests in `tests/postman` ([Postman workspace guide](tests/postman/README.md)). The test
 levels, the five demo cases and the story to test matrix are in Confluence *8.1 QA test plan and
 acceptance matrix*.
 
