@@ -61,6 +61,7 @@ spring:
               args:
                 status-code: TOO_MANY_REQUESTS
                 deny-empty-key: true
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Vary, RETAIN_UNIQUE
 
           # Order matters: the public routes with their own limit come before
           # /api/**. Service names per 4.2: core-api, assistant, api-gateway.
