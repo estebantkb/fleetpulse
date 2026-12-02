@@ -20,6 +20,11 @@ class VehicleQueryTests {
         database = new EmbeddedDatabaseBuilder().generateUniqueName(true)
                 .setType(EmbeddedDatabaseType.H2).build();
         JdbcClient jdbc = JdbcClient.create(database);
+        seedVehicles(jdbc);
+        query = new VehicleQuery(jdbc);
+    }
+
+    static void seedVehicles(JdbcClient jdbc) {
         jdbc.sql("CREATE TABLE user_profile (id UUID, account_id INT, keycloak_id VARCHAR, role VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id INT, plate VARCHAR, model VARCHAR,
@@ -39,7 +44,6 @@ class VehicleQueryTests {
         insertVehicle(jdbc, 1, "A-001", driver, owner);
         insertVehicle(jdbc, 1, "A-002", null, null);
         insertVehicle(jdbc, 2, "B-001", driver, owner);
-        query = new VehicleQuery(jdbc);
     }
 
     @AfterEach
@@ -66,12 +70,12 @@ class VehicleQueryTests {
         assertThat(query.findVisibleTo("unknown")).isEmpty();
     }
 
-    private void insertProfile(JdbcClient jdbc, UUID id, String subject, String role) {
+    private static void insertProfile(JdbcClient jdbc, UUID id, String subject, String role) {
         jdbc.sql("INSERT INTO user_profile VALUES (?, 1, ?, ?)")
                 .param(id).param(subject).param(role).update();
     }
 
-    private void insertVehicle(JdbcClient jdbc, int account, String plate, UUID driver, UUID owner) {
+    private static void insertVehicle(JdbcClient jdbc, int account, String plate, UUID driver, UUID owner) {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?, ?, 'Demo', ?, ?)")
                 .param(id).param(account).param(plate).param(driver).param(owner).update();

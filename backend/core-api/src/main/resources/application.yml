@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: core-api
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
   jpa:
     hibernate:
       ddl-auto: none
@@ -29,3 +34,14 @@ management:
   endpoint:
     health:
       show-components: always
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "qa | prod"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
