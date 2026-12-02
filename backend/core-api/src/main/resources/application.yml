@@ -24,6 +24,10 @@ management:
       show-details: never
       show-components: never
 
+fleetpulse:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 ---
 spring:
   config:
