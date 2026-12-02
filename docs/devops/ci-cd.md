@@ -83,10 +83,14 @@ All four are multi-stage (Temurin 21 JDK → Temurin 21 JRE), copy only the
 unprivileged `fleetpulse` user. `.dockerignore` keeps `node_modules`,
 `**/build/` and `.git` out of the build context.
 
-Front-end apps (`apps/*`) have no Dockerfile yet, so they are not published by
-this workflow — that is a `TODO` for when the static hosting is decided.
+Front-end apps (`apps/*`) are not published by `deploy.yml` yet (`deploy.yml` only discovers `backend/*/Dockerfile`). For the manual build, push, and deploy procedure for `fleet-app` and the backend services, see the [Manual Deployment Runbook](manual-deploy.md).
 
-### 4.1 How the images reach `compose.qa/prod.yaml`
+### 4.1 Tag scheme (CI vs. manual)
+
+- **CI (`deploy.yml`):** tags images with `<full-commit-sha>` and the floating environment tag `qa` or `prod`.
+- **Manual runbook (`manual-deploy.md`):** tags images with `qa-<short-sha>` and promotes the exact same digest to `prod-<short-sha>` via `docker buildx imagetools create`.
+
+### 4.2 How the images reach `compose.qa/prod.yaml`
 
 The compose files from the FTW-5 branch interpolate four image variables
 before their `fleetpulse-<svc>:<env>` defaults:
