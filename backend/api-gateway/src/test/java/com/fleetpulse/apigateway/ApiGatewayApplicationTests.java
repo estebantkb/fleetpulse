@@ -75,6 +75,13 @@ class ApiGatewayApplicationTests {
                 forwardedRequestId.set(exchange.getRequestHeaders().getFirst(RequestIdWebFilter.HEADER));
                 byte[] body = BODY_OK.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
+                // core-api also answers CORS since FTW-56: echo the origin like it does.
+                String origin = exchange.getRequestHeaders().getFirst("Origin");
+                if (origin != null) {
+                    exchange.getResponseHeaders().add("Access-Control-Allow-Origin", origin);
+                    exchange.getResponseHeaders().add("Access-Control-Allow-Credentials", "true");
+                    exchange.getResponseHeaders().add("Vary", "Origin");
+                }
                 exchange.sendResponseHeaders(200, body.length);
                 try (OutputStream out = exchange.getResponseBody()) {
                     out.write(body);
@@ -216,6 +223,21 @@ class ApiGatewayApplicationTests {
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
             .expectHeader().exists(RequestIdWebFilter.HEADER);
+    }
+
+    // ------------------------------------------------------------- CORS
+
+    @Test
+    void corsHeadersAreNotDuplicatedWhenCoreApiAlsoSendsThem() {
+        client.get().uri("/api/vehicles")
+            .header("Authorization", "Bearer token-valido")
+            .header("Origin", "http://localhost:5173")
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().values("Access-Control-Allow-Origin", values ->
+                org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("http://localhost:5173"), values))
+            .expectHeader().values("Access-Control-Allow-Credentials", values ->
+                org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("true"), values));
     }
 
     // --------------------------------------------------------- cabeceras
