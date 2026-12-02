@@ -23,6 +23,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-47.md`](FTW-47.md) | Images on Docker Hub and manual deployment runbook for QA and PROD |
 | [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
+| [`FTW-51.md`](FTW-51.md) | Shared Postman workspace with QA and PROD environments |
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
 
 ## How to use it
