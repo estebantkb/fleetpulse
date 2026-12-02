@@ -1,17 +1,19 @@
-# FleetPulse - puerta de entrada unica (Caddy 2)
+# FleetPulse - single ingress gateway (Caddy 2)
 #
-# Variables esperadas (las inyecta Compose):
-#   SITE_ADDRESS       dominio publico (ej. fleetpulse.example.com) o ":80" detras de ALB
-#   ACME_EMAIL         correo para Let's Encrypt (no se usa si el TLS lo termina el ALB)
-#   GATEWAY_UPSTREAM   gateway:8080
-#   ASTRO_UPSTREAM     astro:4321
+# Expected variables (injected by Compose):
+#   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
+#   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
+#   GATEWAY_UPSTREAM   api-gateway:8080
+#   FLEET_APP_UPSTREAM fleet-app:4173
+#   LANDING_UPSTREAM   landing:4321
 #   KEYCLOAK_UPSTREAM  keycloak:8080
 #
-# Reglas:
-#   /auth/realms/* y /auth/resources/* -> Keycloak (login OIDC)
-#   /auth/*                            -> 404 (la consola /auth/admin NO se expone)
-#   /api/* y /ws/*                     -> API Gateway (incluye SSE/WebSocket)
-#   resto                              -> Astro
+# Rules:
+#   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
+#   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
+#   /api/* and /ws/*                     -> API Gateway (includes SSE/WebSocket)
+#   /app/*                               -> Fleet web app (React SPA)
+#   fallback                             -> Landing (Astro)
 {
 	email {$ACME_EMAIL}
 	servers {
@@ -51,8 +53,12 @@
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
+	handle /app/* {
+		reverse_proxy {$FLEET_APP_UPSTREAM}
+	}
+
 	handle {
-		reverse_proxy {$ASTRO_UPSTREAM}
+		reverse_proxy {$LANDING_UPSTREAM}
 	}
 
 	header {
