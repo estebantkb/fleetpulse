@@ -343,7 +343,6 @@ Edit `.env` and set, at minimum:
 | `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` | new secret | new secret |
 | `KEYCLOAK_BACKEND_SECRET` | new secret | new secret |
 | `N8N_ENCRYPTION_KEY` | new secret | new secret |
-| `FLEETPULSE_DOMAIN` | `qa.<domain>` | `<domain>` |
 | `PUBLIC_HOSTNAME` | `qa.<domain>` | `<domain>` |
 | `SITE_ADDRESS` | `qa.<domain>` (Caddy issues the certificate) | `<domain>` |
 | `ACME_EMAIL` | `ops@<domain>` | `ops@<domain>` |
@@ -355,6 +354,8 @@ Notes:
 
 - `PUBLIC_HOSTNAME` is the hostname without scheme; `SITE_ADDRESS` is what Caddy
   listens on. When the ALB terminates TLS, `SITE_ADDRESS` becomes `:80`.
+  The Keycloak realm (`infra/keycloak/realm-fleetpulse.json`) also reads `PUBLIC_HOSTNAME`
+  and is imported on the first start in QA and PROD.
 - `.env.example` declares `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` and
   `KEYCLOAK_BACKEND_SECRET` twice (the second block wins). Edit **one** place and
   delete the duplicate lines so the value you see is the value Compose uses.

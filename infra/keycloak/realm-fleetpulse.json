@@ -55,17 +55,15 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##https://qa.${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/*##https://${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/*"
+        "post.logout.redirect.uris": "http://localhost:5173/*##https://${env.PUBLIC_HOSTNAME:localhost}/*"
       },
       "redirectUris": [
         "http://localhost:5173/app/callback",
-        "https://qa.${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/app/callback",
-        "https://${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/app/callback"
+        "https://${env.PUBLIC_HOSTNAME:localhost}/app/callback"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "https://qa.${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}",
-        "https://${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}"
+        "https://${env.PUBLIC_HOSTNAME:localhost}"
       ],
       "protocolMappers": [
         {
@@ -120,8 +118,7 @@
         "http://tauri.localhost/callback",
         "http://localhost:1420/callback",
         "fleetpulse://auth/callback",
-        "https://qa.${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/callback",
-        "https://${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/callback"
+        "https://${env.PUBLIC_HOSTNAME:localhost}/callback"
       ],
       "webOrigins": [
         "tauri://localhost",

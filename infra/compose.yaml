@@ -103,7 +103,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me}
       KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:-change-me}
-      FLEETPULSE_DOMAIN: ${FLEETPULSE_DOMAIN:-fleetpulse.example.com}
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-localhost}
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro,z
     ports:

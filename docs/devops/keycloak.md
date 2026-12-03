@@ -22,17 +22,17 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
 
 ## QA / Production Compose configuration
 
-In `infra/compose.qa.yaml` and `infra/compose.prod.yaml` (managed in the FTW-28/FTW-5 infrastructure branch), configure the `keycloak` service with production `start --import-realm` and the read-only realm mount:
+In `infra/compose.qa.yaml` and `infra/compose.prod.yaml`, the `keycloak` service runs `start --import-realm` with the read-only realm mount so `realm-fleetpulse.json` is imported on the first start in QA and PROD using `PUBLIC_HOSTNAME`:
 
 ```yaml
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.8
-    command: start --import-realm
+    command: ["start", "--import-realm", "--health-enabled=true"]
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET}
-      FLEETPULSE_DOMAIN: ${FLEETPULSE_DOMAIN}
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME}
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
 ```
