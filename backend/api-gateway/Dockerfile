@@ -5,7 +5,7 @@
 # Stage 1 builds the fat jar with the Gradle wrapper, stage 2 runs it on a
 # JRE as an unprivileged user.
 
-FROM eclipse-temurin:21-jdk-jammy AS builder
+FROM docker.io/library/eclipse-temurin:21-jdk-jammy AS builder
 WORKDIR /workspace
 
 # Wrapper + build files first so this layer is cached until a build script or
@@ -18,7 +18,7 @@ COPY backend ./backend
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon :backend:api-gateway:bootJar -x test
 
-FROM eclipse-temurin:21-jre-jammy AS runtime
+FROM docker.io/library/eclipse-temurin:21-jre-jammy AS runtime
 WORKDIR /app
 
 # Unprivileged user; the container must not run as root.
