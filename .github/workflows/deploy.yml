@@ -18,7 +18,7 @@
 # development settings (Keycloak start-dev, default passwords) and must never
 # reach QA or production. The four backend images are exported as
 # CORE_API_IMAGE / GPS_GATEWAY_IMAGE / API_GATEWAY_IMAGE / ASSISTANT_IMAGE
-# pointing at the exact <user>/fleetpulse-<svc>:<github.sha> that was just
+# pointing at the exact <user>/fleetpulse:<svc>-<github.sha> that was just
 # pushed, so `compose.<env>.yaml` (FTW-5) pulls what this run built.
 #
 # The matrix is discovered at runtime: adding a Dockerfile is enough to get the
@@ -104,12 +104,12 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # A release tag is immutable: a push to main must bump VERSION before it
-      # can publish fleetpulse-<svc>:<MAJOR.MINOR.PATCH> again. QA builds do
+      # can publish fleetpulse:<svc>-<MAJOR.MINOR.PATCH> again. QA builds do
       # not get the version tag, so they never overwrite a release image.
       - name: Refuse to overwrite an existing release tag
         if: github.ref == 'refs/heads/main'
         env:
-          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ needs.discover.outputs.version }}
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse:${{ matrix.service }}-${{ needs.discover.outputs.version }}
         run: |
           if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
             echo "::error file=VERSION::$IMAGE already exists. Bump VERSION (Semantic Versioning) before merging to main."
@@ -126,9 +126,9 @@ jobs:
             org.opencontainers.image.version=${{ needs.discover.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ github.sha }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ github.ref == 'refs/heads/main' && 'prod' || 'qa' }}
-            ${{ github.ref == 'refs/heads/main' && format('{0}/fleetpulse-{1}:{2}', secrets.DOCKERHUB_USERNAME, matrix.service, needs.discover.outputs.version) || '' }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse:${{ matrix.service }}-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse:${{ matrix.service }}-${{ github.ref == 'refs/heads/main' && 'prod' || 'qa' }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}/fleetpulse:{1}-{2}', secrets.DOCKERHUB_USERNAME, matrix.service, needs.discover.outputs.version) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -186,10 +186,10 @@ jobs:
             # compose.qa/prod.yaml interpolate CORE_API_IMAGE, GPS_GATEWAY_IMAGE,
             # API_GATEWAY_IMAGE and ASSISTANT_IMAGE before their
             # fleetpulse-<svc>:<env> defaults, so export wins over .env.
-            export CORE_API_IMAGE="$DOCKERHUB_USERNAME/fleetpulse-core-api:${{ github.sha }}"
-            export GPS_GATEWAY_IMAGE="$DOCKERHUB_USERNAME/fleetpulse-gps-gateway:${{ github.sha }}"
-            export API_GATEWAY_IMAGE="$DOCKERHUB_USERNAME/fleetpulse-api-gateway:${{ github.sha }}"
-            export ASSISTANT_IMAGE="$DOCKERHUB_USERNAME/fleetpulse-assistant:${{ github.sha }}"
+            export CORE_API_IMAGE="$DOCKERHUB_USERNAME/fleetpulse:core-api-${{ github.sha }}"
+            export GPS_GATEWAY_IMAGE="$DOCKERHUB_USERNAME/fleetpulse:gps-gateway-${{ github.sha }}"
+            export API_GATEWAY_IMAGE="$DOCKERHUB_USERNAME/fleetpulse:api-gateway-${{ github.sha }}"
+            export ASSISTANT_IMAGE="$DOCKERHUB_USERNAME/fleetpulse:assistant-${{ github.sha }}"
 
             if [ -f .env ]; then
               ENV_FILE="--env-file .env"
