@@ -337,6 +337,8 @@ services:
     logging: *default-logging
 
   cms:
+    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    profiles: ["web"]
     image: "${CMS_IMAGE:-fleetpulse-cms:qa}"
     restart: unless-stopped
     environment:
@@ -356,6 +358,8 @@ services:
     logging: *default-logging
 
   landing:
+    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    profiles: ["web"]
     image: "${LANDING_IMAGE:-fleetpulse-landing:qa}"
     restart: unless-stopped
     environment:
@@ -372,6 +376,8 @@ services:
     logging: *default-logging
 
   fleet-app:
+    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    profiles: ["web"]
     image: "${FLEET_APP_IMAGE:-fleetpulse-fleet-app:qa}"
     restart: unless-stopped
     read_only: true
@@ -403,6 +409,8 @@ services:
           memory: 128M
 
   customer-page:
+    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    profiles: ["web"]
     image: "${CUSTOMER_PAGE_IMAGE:-fleetpulse-customer-page:qa}"
     restart: unless-stopped
     environment:

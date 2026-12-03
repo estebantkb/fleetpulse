@@ -20,6 +20,9 @@
 # CORE_API_IMAGE / GPS_GATEWAY_IMAGE / API_GATEWAY_IMAGE / ASSISTANT_IMAGE
 # pointing at the exact <user>/fleetpulse:<svc>-<github.sha> that was just
 # pushed, so `compose.<env>.yaml` (FTW-5) pulls what this run built.
+# The web services (cms, landing, fleet-app, customer-page) are behind the
+# "web" profile and are skipped until COMPOSE_PROFILES=web is set in the
+# server .env (FTW-123).
 #
 # The matrix is discovered at runtime: adding a Dockerfile is enough to get the
 # service published, no workflow edit needed.
