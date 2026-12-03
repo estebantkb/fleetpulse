@@ -8,6 +8,8 @@
 #   1. discover       - lists the backend services that ship a Dockerfile.
 #   2. build-images   - builds and pushes one image per discovered service,
 #                       tagged with the commit sha and with the environment.
+#                       On main it also gets the immutable SemVer tag from
+#                       the root VERSION file (FTW-40), e.g. :0.1.0.
 #   3. deploy         - SSH into the EC2 for that environment and runs
 #                       `docker compose -f infra/compose.<env>.yaml pull && up -d`.
 #
@@ -44,9 +46,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       services: ${{ steps.list.outputs.services }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+
+      # FTW-40: the root VERSION file holds the release version (SemVer).
+      - name: Read release version
+        id: version
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error file=VERSION::VERSION must be MAJOR.MINOR.PATCH (Semantic Versioning), found '$version'."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Release version: $version"
 
       - name: List backend services that have a Dockerfile
         id: list
@@ -88,15 +103,32 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # A release tag is immutable: a push to main must bump VERSION before it
+      # can publish fleetpulse-<svc>:<MAJOR.MINOR.PATCH> again. QA builds do
+      # not get the version tag, so they never overwrite a release image.
+      - name: Refuse to overwrite an existing release tag
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ needs.discover.outputs.version }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error file=VERSION::$IMAGE already exists. Bump VERSION (Semantic Versioning) before merging to main."
+            exit 1
+          fi
+
       - name: Build and push
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.18.0
         with:
           context: .
           file: backend/${{ matrix.service }}/Dockerfile
           push: true
+          labels: |
+            org.opencontainers.image.version=${{ needs.discover.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ github.sha }}
             ${{ secrets.DOCKERHUB_USERNAME }}/fleetpulse-${{ matrix.service }}:${{ github.ref == 'refs/heads/main' && 'prod' || 'qa' }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}/fleetpulse-{1}:{2}', secrets.DOCKERHUB_USERNAME, matrix.service, needs.discover.outputs.version) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

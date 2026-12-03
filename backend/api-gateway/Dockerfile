@@ -11,7 +11,7 @@ WORKDIR /workspace
 # Wrapper + build files first so this layer is cached until a build script or
 # a dependency changes. The whole `backend/` tree is needed because
 # settings.gradle.kts declares every service as a project.
-COPY gradlew gradlew.bat settings.gradle.kts build.gradle.kts ./
+COPY gradlew gradlew.bat settings.gradle.kts build.gradle.kts VERSION ./
 COPY gradle ./gradle
 COPY backend ./backend
 
