@@ -1,0 +1,62 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: core-api
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+# Browser origins allowed by CORS (FTW-56), comma separated. Local default: the Vite dev server.
+fleetpulse:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+fleetpulse:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoint:
+    health:
+      show-components: always
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "qa | prod"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+# QA and PROD have no CORS default: CORS_ALLOWED_ORIGINS must be set (https://qa.<domain> or
+# https://<domain>), or core-api does not start.
+fleetpulse:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
