@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { VehicleListView } from "./VehicleListView";
+import type { VehicleRow } from "./vehicleRow";
+
+const row: VehicleRow = {
+  id: "1",
+  plate: "PBA-1234",
+  model: "Toyota Hilux",
+  deviceType: "COBAN",
+  status: "Online",
+  speed: "43 km/h",
+  lastPosition: "12/2/26, 10:30 AM",
+};
+
+function renderView(state: Parameters<typeof VehicleListView>[0]["state"], rows: VehicleRow[] = []) {
+  const onRetry = vi.fn();
+  const onSignIn = vi.fn();
+  render(<VehicleListView state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />);
+  return { onRetry, onSignIn };
+}
+
+describe("VehicleListView", () => {
+  afterEach(cleanup);
+
+  it("shows the loading state", () => {
+    renderView("loading");
+    expect(screen.getByRole("status").textContent).toBe("Loading vehicles…");
+  });
+
+  it("shows the empty state", () => {
+    renderView("empty");
+    expect(screen.getByRole("status").textContent).toBe("No vehicles yet.");
+  });
+
+  it("shows the error state and retries", () => {
+    const { onRetry } = renderView("error");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("asks to sign in again when the session expired", () => {
+    const { onSignIn } = renderView("unauthorized");
+    expect(screen.getByRole("alert").textContent).toContain("Your session expired.");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in again" }));
+    expect(onSignIn).toHaveBeenCalledOnce();
+  });
+
+  it("shows one row per vehicle with all the columns", () => {
+    renderView("ready", [row]);
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Plate",
+      "Model",
+      "Device type",
+      "Status",
+      "Speed",
+      "Last position",
+    ]);
+    const cells = screen.getAllByRole("cell").map((td) => td.textContent);
+    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "COBAN", "Online", "43 km/h", "12/2/26, 10:30 AM"]);
+  });
+});
