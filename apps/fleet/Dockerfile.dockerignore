@@ -17,6 +17,8 @@ node_modules
 .turbo
 **/.turbo
 dist
+# Tauri project and its Rust build output (FTW-89): not part of the web image.
+apps/fleet/src-tauri
 **/dist
 .git
 .env

@@ -26,6 +26,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
 | [`FTW-51.md`](FTW-51.md) | Shared Postman workspace with QA and PROD environments |
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
+| [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
 
 ## How to use it
 

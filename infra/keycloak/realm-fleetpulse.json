@@ -111,10 +111,13 @@
       "fullScopeAllowed": true,
       "protocol": "openid-connect",
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
       },
       "redirectUris": [
         "tauri://localhost",
+        "tauri://localhost/callback",
+        "http://tauri.localhost/callback",
         "http://localhost:1420/callback",
         "fleetpulse://auth/callback",
         "https://qa.${env.FLEETPULSE_DOMAIN:fleetpulse.example.com}/callback",
@@ -122,6 +125,7 @@
       ],
       "webOrigins": [
         "tauri://localhost",
+        "http://tauri.localhost",
         "http://localhost:1420"
       ],
       "protocolMappers": [

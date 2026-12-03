@@ -12,7 +12,7 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
 - **Clients:**
   - `fleetpulse-web` — public, Authorization Code + PKCE (`S256`), redirects for local (`http://localhost:5173/app/callback`), QA (`https://qa.<domain>/app/callback`) and PROD (`https://<domain>/app/callback`). The fleet app is served under `/app/` (FTW-46, FTW-47)
   - `fleetpulse-backend` — confidential service account (`KEYCLOAK_BACKEND_SECRET` injected via `${env.KEYCLOAK_BACKEND_SECRET}`)
-  - `fleetpulse-app` — public, Authorization Code + PKCE (`S256`) for Tauri desktop & Android (`tauri://localhost`, `http://localhost:1420/callback`, `fleetpulse://auth/callback`)
+  - `fleetpulse-app` — public, Authorization Code + PKCE (`S256`) for Tauri desktop & Android (`http://tauri.localhost/callback` on Windows and Android, `tauri://localhost/callback` on Linux and macOS, `http://localhost:1420/callback` for `pnpm desktop:dev`, `fleetpulse://auth/callback`). Existing QA and PROD realms need these URIs added once by hand: see [tauri.md](tauri.md) section 7 (FTW-89)
   - `fleetpulse-postman` — public, Authorization Code + PKCE (`S256`) for the shared Postman workspace (`https://oauth.pstmn.io/v1/callback`, `https://oauth.pstmn.io/v1/browser-callback`)
 - **Security rules:**
   - `passwordPolicy`: min 8 characters, upper/lower/digit, not username, password history 3
