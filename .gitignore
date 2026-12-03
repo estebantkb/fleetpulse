@@ -44,3 +44,6 @@ backend.hcl
 # OS
 .DS_Store
 Thumbs.db
+
+# SonarScanner cache
+.sonar/
