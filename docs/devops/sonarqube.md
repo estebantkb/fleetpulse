@@ -35,14 +35,14 @@ The workflow passes `-Dsonar.qualitygate.wait=true` to Gradle, which polls Sonar
 
 ## Running Locally
 
-Set `SONAR_TOKEN` and `SONAR_HOST_URL` in your environment, then run the Gradle `build` and `sonar` tasks. Running `build` first ensures compiled classes and test results exist for the Java analyzer so `sonar.java.binaries` is not empty.
+Set `SONAR_TOKEN` and `SONAR_HOST_URL` in your environment, then run `build`, `jacocoTestReport`, and `sonar` in that order. The build compiles the Java modules and runs their tests. JaCoCo writes an XML report in each tested module's `build/reports/jacoco/test/` directory for SonarCloud to import.
 
 ### PowerShell
 
 ```powershell
 $env:SONAR_TOKEN = "your-sonar-token"
 $env:SONAR_HOST_URL = "https://sonarcloud.io"
-.\gradlew build sonar "-Dsonar.projectKey=sampedro2002_fleetpulse" "-Dsonar.organization=sampedro2002"   # quotes are required in PowerShell
+.\gradlew build jacocoTestReport sonar "-Dsonar.projectKey=sampedro2002_fleetpulse" "-Dsonar.organization=sampedro2002"   # quotes are required in PowerShell
 ```
 
 ### Bash
@@ -50,5 +50,5 @@ $env:SONAR_HOST_URL = "https://sonarcloud.io"
 ```bash
 export SONAR_TOKEN="your-sonar-token"
 export SONAR_HOST_URL="https://sonarcloud.io"
-./gradlew build sonar -Dsonar.projectKey=sampedro2002_fleetpulse -Dsonar.organization=sampedro2002
+./gradlew build jacocoTestReport sonar -Dsonar.projectKey=sampedro2002_fleetpulse -Dsonar.organization=sampedro2002
 ```

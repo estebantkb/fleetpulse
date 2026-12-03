@@ -1,6 +1,7 @@
 import io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     id("org.springframework.boot") version "4.1.3" apply false
@@ -25,10 +26,17 @@ subprojects {
     }
 
     plugins.withId("java") {
+        apply(plugin = "jacoco")
+
         configure<JavaPluginExtension> {
             toolchain {
                 languageVersion.set(JavaLanguageVersion.of(21))
             }
+        }
+
+        tasks.named<JacocoReport>("jacocoTestReport") {
+            dependsOn(tasks.named("test"))
+            reports.xml.required.set(true)
         }
     }
 
