@@ -1,8 +1,8 @@
 # Commitlint - FTW-33
 #
 # Separate workflow on purpose: ci.yml belongs to FTW-42 and is edited there.
-# This one only lints the commit messages of a pull request against dev / test /
-# main, using the rules in commitlint.config.js.
+# Lint commit messages using commitlint.config.js. For same-repository dev-to-test
+# promotions, lint the PR title because the commits have already landed in dev.
 #
 # fetch-depth: 0 is required so `--from <base.sha> --to <head.sha>` can see the
 # whole range; with the default shallow clone commitlint cannot resolve it.
@@ -15,6 +15,7 @@ name: Commitlint
 on:
   pull_request:
     branches: [dev, test, main]
+    types: [opened, synchronize, reopened, edited]
 
 concurrency:
   group: commitlint-${{ github.workflow }}-${{ github.ref }}
@@ -47,8 +48,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint commit messages
+      - name: Lint commit messages or QA promotion title
+        env:
+          QA_PROMOTION: ${{ github.base_ref == 'test' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
+          if [ "$QA_PROMOTION" = true ]; then
+            printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
+            exit
+          fi
+
           pnpm exec commitlint \
             --from "${{ github.event.pull_request.base.sha }}" \
             --to "${{ github.event.pull_request.head.sha }}" \
