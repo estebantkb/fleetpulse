@@ -1,7 +1,7 @@
 # Multi-stage build for @fleetpulse/fleet (FTW-47).
 # Build context: repository root.
 
-FROM node:24-alpine AS build
+FROM docker.io/library/node:24-alpine AS build
 WORKDIR /workspace
 
 RUN corepack enable
@@ -15,7 +15,7 @@ COPY apps/fleet ./apps/fleet
 RUN pnpm install --frozen-lockfile --filter @fleetpulse/fleet... \
     && pnpm --filter @fleetpulse/fleet... run build
 
-FROM nginxinc/nginx-unprivileged:1.27.4-alpine AS runtime
+FROM docker.io/nginxinc/nginx-unprivileged:1.27.4-alpine AS runtime
 
 ENV PUBLIC_API_URL="" \
     PUBLIC_KEYCLOAK_URL="" \
