@@ -56,7 +56,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
         run: >
-          ./gradlew build sonar --no-daemon --stacktrace
+          ./gradlew build jacocoTestReport sonar --no-daemon --stacktrace
           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'sampedro2002_fleetpulse' }}
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'sampedro2002' }}
           -Dsonar.qualitygate.wait=true
