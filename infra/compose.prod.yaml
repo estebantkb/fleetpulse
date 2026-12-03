@@ -127,7 +127,10 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD in .env}"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
+      PUBLIC_HOSTNAME: "${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
       TZ: "${TZ:-America/Guayaquil}"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
     expose:
       - "8080"
       - "9000"
@@ -374,8 +377,6 @@ services:
     logging: *default-logging
 
   fleet-app:
-    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
-    profiles: ["web"]
     image: "${FLEET_APP_IMAGE:-fleetpulse-fleet-app:prod}"
     restart: unless-stopped
     read_only: true
