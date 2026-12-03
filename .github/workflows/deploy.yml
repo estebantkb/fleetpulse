@@ -31,6 +31,10 @@ name: Deploy
 on:
   push:
     branches: [test, main]
+    paths-ignore:
+      - 'docs/**'
+      - 'specs/**'
+      - '**.md'
 
 concurrency:
   group: deploy-${{ github.ref }}
