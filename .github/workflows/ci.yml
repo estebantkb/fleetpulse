@@ -1,6 +1,6 @@
 # CI - FTW-42
 #
-# Runs on every PR and on every push to dev / test / main (Confluence 6.1).
+# Runs on every PR (dev / test / main) and on every push to dev.
 # Two jobs so the front-end monorepo and the Gradle build can run in parallel;
 # both must be green before a PR can be approved.
 #
@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, test, main]
+    branches: [dev]
   pull_request:
     branches: [dev, test, main]
 
