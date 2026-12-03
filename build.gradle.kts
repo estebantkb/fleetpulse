@@ -8,9 +8,17 @@ plugins {
     id("org.sonarqube") version "7.6.0.18749"
 }
 
+// Single source of the release version (Semantic Versioning, MAJOR.MINOR.PATCH).
+// Release images are tagged with this value by .github/workflows/deploy.yml;
+// local and CI jars keep the -SNAPSHOT suffix the Dockerfiles copy.
+val releaseVersion = rootProject.file("VERSION").readText().trim()
+require(Regex("""^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$""").matches(releaseVersion)) {
+    "VERSION must be MAJOR.MINOR.PATCH, found '$releaseVersion'"
+}
+
 subprojects {
     group = "com.fleetpulse"
-    version = "0.1.0-SNAPSHOT"
+    version = "$releaseVersion-SNAPSHOT"
 
     repositories {
         mavenCentral()
