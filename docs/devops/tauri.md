@@ -62,8 +62,13 @@ The first build compiles about 400 Rust crates and takes several minutes.
 
 ## 4. Android
 
-The Android project is in `apps/fleet/src-tauri/gen/android/` (made once with
-`pnpm tauri android init`).
+The Android project `apps/fleet/src-tauri/gen/android/` is **not** committed (it is in
+`src-tauri/.gitignore`). Each developer generates it once, for their own Android SDK:
+
+```powershell
+cd apps/fleet
+pnpm tauri android init
+```
 
 ```powershell
 cd apps/fleet
