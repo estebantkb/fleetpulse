@@ -5,6 +5,7 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion
 plugins {
     id("org.springframework.boot") version "4.1.3" apply false
     id("io.spring.dependency-management") version "1.1.7" apply false
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 subprojects {
