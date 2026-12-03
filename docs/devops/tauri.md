@@ -36,6 +36,15 @@ Both variants share the application id `com.fleetpulse.fleet`: install one at a 
 
 Full list: https://v2.tauri.app/start/prerequisites/
 
+## 1.1 Rust lock file (`Cargo.lock`)
+
+`apps/fleet/src-tauri/Cargo.lock` is **not** committed in FTW-89 (it is in
+`src-tauri/.gitignore`) to keep the PR small. `cargo` makes it on the first build.
+`Cargo.toml` pins `tauri = "=2.13.0"` and `tauri-build = "=2.8.0"`; the inner crates can get
+newer compatible versions. The exact versions of the FTW-89 test are listed in
+[`apps/fleet/README.md`](../../apps/fleet/README.md) (section 4). `Cargo.lock` will be
+committed again with the pipeline of FTW-91.
+
 ## 2. Build variables
 
 ```powershell

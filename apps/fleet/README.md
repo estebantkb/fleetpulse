@@ -15,7 +15,7 @@ Spec: [specs/FTW-89.md](../../specs/FTW-89.md) · Full guide: [docs/devops/tauri
 
 | Path | What it is |
 | --- | --- |
-| `src-tauri/Cargo.toml`, `build.rs`, `src/main.rs`, `src/lib.rs` | Minimal Tauri 2 app in Rust. No Rust commands or plugins: it only shows the React build |
+| `src-tauri/Cargo.toml`, `build.rs`, `src/main.rs`, `src/lib.rs` | Minimal Tauri 2 app in Rust. No Rust commands or plugins: it only shows the React build. `Cargo.toml` pins `tauri = "=2.13.0"` and `tauri-build = "=2.8.0"`, the exact versions of the test |
 | `src-tauri/tauri.conf.json` | Window, bundle and the **QA** build (app name "FleetPulse Fleet QA") |
 | `src-tauri/tauri.prod.conf.json` | Overlay for the **PROD** build (app name "FleetPulse Fleet"), used with `--config` |
 | `src-tauri/capabilities/default.json` | Permissions of the window: only `core:default` |
@@ -53,10 +53,28 @@ committed.
 | `*.exe`, `*.msi`, `*.apk` | Installers and APKs. They go to a GitHub Release, never to Git | `pnpm desktop:qa`, `pnpm android:qa` (and the `prod` versions) |
 | `.env.qa.local`, `.env.prod.local`, `.env.local` | Real URLs of each environment | `Copy-Item .env.qa.example .env.qa.local` and edit the values |
 | `src-tauri/gen/android/keystore.properties`, `*.jks` | Android signing key and passwords | Only for a signed release (FTW-91) |
+| `src-tauri/Cargo.lock` | Lock file of the Rust crates (about 4,300 lines). Left out of FTW-89 to keep the PR small (see below) | `cargo` makes it on the first `pnpm desktop:*` or `pnpm android:*` |
 
-`src-tauri/Cargo.lock` **is** committed: it pins the exact versions of the Rust crates, so every
-computer builds the same app (the Rust recommendation for applications). If it is missing,
-`cargo` makes a new one on the first build.
+### What is `Cargo.lock` and why it is not committed
+
+`Cargo.toml` says which Rust libraries (crates) the app uses, for example `tauri`. `Cargo.lock`
+is made by `cargo` and writes the **exact** version of every crate, including the ~400 crates
+that Tauri uses inside (for example `wry`, the webview library). It is to Rust what
+`pnpm-lock.yaml` is to Node.
+
+In FTW-89 it is **not** committed, because it alone was about 4,300 of the ~5,900 lines of the
+PR and the reviewer asked for a smaller PR. It is in `src-tauri/.gitignore`.
+
+What this means and how we keep the build close to the tested one:
+
+- On the first build `cargo` makes a new `Cargo.lock` on your computer.
+- `Cargo.toml` pins the two direct Tauri crates with `=`: `tauri = "=2.13.0"` and
+  `tauri-build = "=2.8.0"`. So the main Tauri code is always the tested one.
+- The inner crates (for example `wry`, `tokio`, `serde`) can get a **newer patch or minor
+  version** than in the test. They follow semantic versioning, so the app should build and work
+  the same. If a build breaks after a crate update, compare with the versions in section 4.
+- The plan is to commit `Cargo.lock` again with the build pipeline (FTW-91), so CI and every
+  developer build exactly the same crates (the Rust recommendation for applications).
 
 ## 3. Scripts
 
@@ -94,6 +112,40 @@ This is the test that was done for FTW-89: desktop and Android against the **loc
    ```powershell
    rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
    ```
+
+### Versions used in the test
+
+To reproduce the test as close as possible, use these versions (December 3, 2026):
+
+| Tool | Version |
+| --- | --- |
+| Windows | 11 |
+| Node | 24 (`.node-version`: 24.22.3) |
+| pnpm | 12.23.0 (`packageManager`, with `corepack enable`) |
+| Rust (`rustc` and `cargo`) | 1.97.1, toolchain `stable-msvc` |
+| `@tauri-apps/cli` | 2.13.0 (pinned in `pnpm-lock.yaml`) |
+| `tauri` / `tauri-build` crates | 2.13.0 / 2.8.0 (pinned in `Cargo.toml`) |
+| `wry` crate (webview) | 0.58.2 |
+| Java (JDK of Android Studio) | 21.0.10 |
+| Android SDK Platform | API 34 |
+| Android SDK Build-Tools | 37 |
+| Android NDK | 30.0.16248370 |
+| Emulator | Pixel 8 Pro, API 34, x86_64 |
+
+Check yours with:
+
+```powershell
+node -v
+pnpm -v
+rustc -V
+cargo -V
+pnpm --filter @fleetpulse/fleet exec tauri -V
+java -version
+```
+
+To use the same Rust: `rustup install 1.97.1` and `rustup default 1.97.1-x86_64-pc-windows-msvc`.
+After the first build you can see the crate versions with
+`cargo tree -i wry --manifest-path apps/fleet/src-tauri/Cargo.toml`.
 
 ### Steps (from the repository root)
 
@@ -191,7 +243,7 @@ This is the test that was done for FTW-89: desktop and Android against the **loc
     git status --short
     ```
 
-    No `target/`, `gen/android/`, `.apk`, `.exe`, `.msi` or `.env.*.local` must appear.
+    No `target/`, `gen/android/`, `Cargo.lock`, `.apk`, `.exe`, `.msi` or `.env.*.local` must appear.
 
 12. **Stop**: `Ctrl+C` in terminal 2, then `docker compose -f infra/compose.yaml stop`.
 
