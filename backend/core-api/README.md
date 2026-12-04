@@ -1,7 +1,7 @@
 # Core API
 
 Business core of FleetPulse: Java 21 and Spring Boot 4.1.3. It sits behind the API gateway
-(FTW-50) and serves the REST API of `packages/contracts/openapi.yaml` (Confluence 4.6).
+(FTW-50) and serves the REST API of `contracts/openapi/openapi.yaml` (Confluence 4.6).
 
 ## What is inside
 
@@ -69,7 +69,7 @@ The card does not name these three changes, but without them FTW-56 would break 
 fail its definition of done.
 
 1. **401 and 403 answer with JSON** (`ApiErrorWriter`, `JsonAuthenticationEntryPoint`,
-   `JsonAccessDeniedHandler`). `packages/contracts/openapi.yaml` (Confluence 4.6) says every
+   `JsonAccessDeniedHandler`). `contracts/openapi/openapi.yaml` (Confluence 4.6) says every
    error uses the `Error` format (`code`, `message`). Spring's default 401 has an empty body, so
    without this change core-api would not follow the contract.
 2. **The public paths of the gateway stay open in core-api** (`SecurityConfig.PUBLIC_PATHS`).

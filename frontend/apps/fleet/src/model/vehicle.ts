@@ -1,4 +1,4 @@
-// Model of GET /api/v1/vehicles, from packages/contracts/components.yaml
+// Model of GET /api/v1/vehicles, from contracts/openapi/components.yaml
 // (schemas Vehicle, GpsDevice and LiveState).
 
 export type DeviceType = "COBAN" | "PHONE" | "OSMAND";
