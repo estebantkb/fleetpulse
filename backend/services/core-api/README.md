@@ -17,7 +17,7 @@ Business core of FleetPulse: Java 21 and Spring Boot 4.1.3. It sits behind the A
 | `/api/public/**`, `/api/osmand`, `/api/positions` | No | Public in the contract and in the gateway; each endpoint checks its own share token or IMEI (later tasks) |
 | Any other `/api/**` route | Yes | Protected by default, even before it exists |
 
-Specs: [`specs/FTW-43.md`](../../specs/FTW-43.md) and [`specs/FTW-56.md`](../../specs/FTW-56.md).
+Specs: [`docs/specs/FTW-43.md`](../../../docs/specs/FTW-43.md) and [`docs/specs/FTW-56.md`](../../../docs/specs/FTW-56.md).
 
 ## What changed with FTW-56 and why
 

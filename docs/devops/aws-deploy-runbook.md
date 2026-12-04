@@ -585,5 +585,5 @@ Checklist to close the deployment:
 - `docs/devops/ci-cd.md` — GitHub secrets, environments and the automated deploy.
 - `docs/devops/manual-deploy.md` — image build/promotion, rollback, Keycloak redirect.
 - `docs/devops/6.2-infrastructure.md` — target AWS architecture (ALB/NLB, managed data).
-- `specs/FTW-40.md` — scope, contract and acceptance criteria of this deployment.
+- `docs/specs/FTW-40.md` — scope, contract and acceptance criteria of this deployment.
 - `infra/terraform/modules/{network,compute,data}` — the resources this runbook creates.

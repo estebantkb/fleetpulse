@@ -1,5 +1,5 @@
 <!--
-SDD spec template (FTW-36). Copy this file to specs/FTW-<n>.md before the task moves to
+SDD spec template (FTW-36). Copy this file to docs/specs/FTW-<n>.md before the task moves to
 In progress, fill every section and link the spec in the Jira task and in the PR template
 ("SDD Spec"). Write in English (Confluence 10.2 Working agreement). Delete these comments.
 -->

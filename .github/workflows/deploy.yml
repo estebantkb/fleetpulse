@@ -36,7 +36,6 @@ on:
     branches: [test, main]
     paths-ignore:
       - 'docs/**'
-      - 'specs/**'
       - '**.md'
 
 concurrency:

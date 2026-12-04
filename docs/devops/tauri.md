@@ -1,7 +1,7 @@
 # Desktop and Android app with Tauri (FTW-89)
 
 `apps/fleet` (login and vehicle list, FTW-46) is packaged with Tauri 2 for Windows and
-Android (ADR-023). Spec: [`specs/FTW-89.md`](../../specs/FTW-89.md).
+Android (ADR-023). Spec: [`docs/specs/FTW-89.md`](../specs/FTW-89.md).
 
 There are two variants. Both use the Keycloak public client `fleetpulse-app`.
 
