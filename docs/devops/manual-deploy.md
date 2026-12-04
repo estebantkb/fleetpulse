@@ -34,13 +34,13 @@ test -z "$(git status --porcelain)"
 IMAGE_REPO=docker.io/bnsampedro/fleetpulse
 SHA=$(git rev-parse --short HEAD)
 
-podman build -f apps/fleet/Dockerfile -t "$IMAGE_REPO:fleet-app-qa-$SHA" .
+podman build -f frontend/apps/fleet/Dockerfile -t "$IMAGE_REPO:fleet-app-qa-$SHA" .
 podman push "$IMAGE_REPO:fleet-app-qa-$SHA"
 
-podman build -f backend/core-api/Dockerfile -t "$IMAGE_REPO:core-api-qa-$SHA" .
+podman build -f backend/services/core-api/Dockerfile -t "$IMAGE_REPO:core-api-qa-$SHA" .
 podman push "$IMAGE_REPO:core-api-qa-$SHA"
 
-podman build -f backend/api-gateway/Dockerfile -t "$IMAGE_REPO:api-gateway-qa-$SHA" .
+podman build -f backend/services/api-gateway/Dockerfile -t "$IMAGE_REPO:api-gateway-qa-$SHA" .
 podman push "$IMAGE_REPO:api-gateway-qa-$SHA"
 ```
 
@@ -191,7 +191,7 @@ Every team member can start the backend infrastructure and frontend locally:
    ```bash
    SERVER_PORT=8081 CORE_API_URI=http://localhost:8083 \
      KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/fleetpulse \
-     ./gradlew :backend:api-gateway:bootRun
+     ./gradlew :backend:services:api-gateway:bootRun
    ```
 4. **Check the callback in an existing local realm.** In the local Keycloak Admin
    Console, open `fleetpulse` → **Clients** → `fleetpulse-web` and add

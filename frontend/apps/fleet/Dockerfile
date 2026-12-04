@@ -11,7 +11,7 @@ COPY frontend/packages/ui ./frontend/packages/ui
 COPY frontend/apps/fleet ./frontend/apps/fleet
 
 # A filtered install skips the root devDependencies (turbo), so build with pnpm's own
-# topological run: packages/ui first, then apps/fleet.
+# topological run: frontend/packages/ui first, then frontend/apps/fleet.
 RUN pnpm install --frozen-lockfile --filter @fleetpulse/fleet... \
     && pnpm --filter @fleetpulse/fleet... run build
 

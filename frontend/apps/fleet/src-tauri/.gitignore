@@ -3,5 +3,5 @@
 /gen/schemas
 # Android Studio project made by `pnpm tauri android init`. Each developer generates it.
 /gen/android/
-# Rust lock file. Not committed in FTW-89 to keep the PR small (see apps/fleet/README.md).
+# Rust lock file. Not committed in FTW-89 to keep the PR small (see frontend/apps/fleet/README.md).
 /Cargo.lock

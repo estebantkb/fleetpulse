@@ -10,10 +10,9 @@
 # Esteban - backend services and API contracts
 # TODO: add GitHub handle for Esteban
 # /backend/ @esteban-handle
-# /packages/contracts/ @esteban-handle
+# /contracts/ @esteban-handle
 
 # Daniel - frontend apps, shared UI, and E2E tests
 # TODO: add GitHub handle for Daniel
-# /apps/ @daniel-handle
-# /packages/ui/ @daniel-handle
+# /frontend/ @daniel-handle
 # /tests/e2e/ @daniel-handle

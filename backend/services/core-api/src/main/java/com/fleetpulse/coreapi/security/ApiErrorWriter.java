@@ -9,7 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
-/** Writes the {@code Error} schema of {@code packages/contracts/components.yaml}: {@code code} and {@code message}. */
+/** Writes the {@code Error} schema of {@code contracts/openapi/components.yaml}: {@code code} and {@code message}. */
 @Component
 class ApiErrorWriter {
 

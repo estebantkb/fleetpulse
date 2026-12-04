@@ -66,24 +66,24 @@ Branch model (6.1): every feature branch is cut from `dev`
 <DOCKERHUB_USERNAME>/fleetpulse-<service>:qa          # or :prod
 ```
 
-The service list is discovered at runtime from `backend/*/Dockerfile`, so
+The service list is discovered at runtime from `backend/services/*/Dockerfile`, so
 adding a Dockerfile is enough to publish a new service — no workflow edit.
 
 Dockerfiles live next to each service:
 
 | Service | File | Port (4.2) |
 | --- | --- | --- |
-| `core-api` | `backend/core-api/Dockerfile` | 8081 |
-| `gps-gateway` | `backend/gps-gateway/Dockerfile` | 8080, TCP 5001 |
-| `api-gateway` | `backend/api-gateway/Dockerfile` | 8080 |
-| `assistant` | `backend/assistant/Dockerfile` | 8080 |
+| `core-api` | `backend/services/core-api/Dockerfile` | 8081 |
+| `gps-gateway` | `backend/services/gps-gateway/Dockerfile` | 8080, TCP 5001 |
+| `api-gateway` | `backend/services/api-gateway/Dockerfile` | 8080 |
+| `assistant` | `backend/services/assistant/Dockerfile` | 8080 |
 
 All four are multi-stage (Temurin 21 JDK → Temurin 21 JRE), copy only the
 `*-SNAPSHOT.jar` (so the `-plain.jar` never lands in the image) and run as the
 unprivileged `fleetpulse` user. `.dockerignore` keeps `node_modules`,
 `**/build/` and `.git` out of the build context.
 
-Front-end apps (`apps/*`) are not published by `deploy.yml` yet (`deploy.yml` only discovers `backend/*/Dockerfile`). For the manual build, push, and deploy procedure for `fleet-app` and the backend services, see the [Manual Deployment Runbook](manual-deploy.md).
+Front-end apps (`frontend/apps/*`) are not published by `deploy.yml` yet (`deploy.yml` only discovers `backend/services/*/Dockerfile`). For the manual build, push, and deploy procedure for `fleet-app` and the backend services, see the [Manual Deployment Runbook](manual-deploy.md).
 
 ### 4.1 Tag scheme (CI vs. manual)
 

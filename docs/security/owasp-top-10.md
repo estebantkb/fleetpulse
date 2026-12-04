@@ -50,7 +50,7 @@ What the code on `dev` already shows for each control. **Done** = present in the
 
 | Risk | Status | Evidence in the repository | Still missing (task) |
 | --- | --- | --- | --- |
-| A01 | Partial | The gateway validates the Keycloak JWT (`backend/api-gateway/.../config/SecurityConfig.java`, OAuth2 Resource Server); roles defined in `infra/keycloak/realm-fleetpulse.json` | `@PreAuthorize` and permission tests in the Core API (FTW-94); expiring links (FTW-73) |
+| A01 | Partial | The gateway validates the Keycloak JWT (`backend/services/api-gateway/.../config/SecurityConfig.java`, OAuth2 Resource Server); roles defined in `infra/keycloak/realm-fleetpulse.json` | `@PreAuthorize` and permission tests in the Core API (FTW-94); expiring links (FTW-73) |
 | A02 | Partial | HSTS in `SecurityHeadersWebFilter.java` and `infra/Caddyfile`; secrets read from AWS Secrets Manager in `infra/terraform/modules/compute`; `.env.example` holds no real secrets | Cloudflare TLS and WAF (FTW-49); Stripe Checkout (FTW-77) |
 | A03 | Planned | No request validation yet | Bean Validation and tests (FTW-55); GraphQL endpoint (FTW-44); ZAP (FTW-101) |
 | A04 | Partial | Engine stop safety rules in `backend/services/core-api/.../commands/domain/SafeParkedPolicy.java` (FTW-87); SDD specs in `docs/specs/` | Acceptance tests (FTW-97) |
@@ -70,7 +70,7 @@ What the code on `dev` already shows for each control. **Done** = present in the
 | FTW-101 says `npm audit`; the monorepo uses pnpm only | Use `pnpm audit` in FTW-101 | Bruno |
 | No security scan runs in `ci.yml` yet | Add the FTW-101 scans as a job on the deploy to QA | Bruno |
 | The GPS103 TCP channel (port 5001) is not encrypted (7.1) | Keep the compensating controls: restricted ingress, registered devices, rate limit (FTW-98), field test (FTW-99) | Bruno, Esteban |
-| FTW-50 says `apps/gateway`; the repository uses `backend/api-gateway` | Update the path in FTW-50 | Bruno |
+| FTW-50 says `apps/gateway`; the repository uses `backend/services/api-gateway` | Update the path in FTW-50 | Bruno |
 
 ## 5. How to use it in a PR
 
