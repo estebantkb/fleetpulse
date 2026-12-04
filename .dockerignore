@@ -8,5 +8,7 @@ node_modules
 !.env.example
 docs
 frontend
+contracts
+infra
 tests
 .turbo

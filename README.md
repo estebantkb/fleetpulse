@@ -48,8 +48,11 @@ and WebView2. See Confluence *4.9 Frontend architecture* and *11.3 Frontend spik
 
 Root files: `package.json`, `pnpm-workspace.yaml` and `turbo.json` (JavaScript workspaces and
 Turborepo), `settings.gradle.kts`, `build.gradle.kts` and `gradlew` / `gradlew.bat` (backend
-build), `.env.example` (environment variables), `.node-version` (Node.js version) and
-`.github/` (PR template and code owners).
+build), `.env.example` (environment variables), `.node-version` (Node.js version), `.dockerignore`
+(keeps Docker build contexts minimal so backend Dockerfiles only send Gradle and `backend/`), and
+`.github/` (PR template and code owners). Per-image overrides like
+`frontend/apps/fleet/Dockerfile.dockerignore` restrict frontend image contexts to only the
+required workspace files.
 
 ## Run locally
 
