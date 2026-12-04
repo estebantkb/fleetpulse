@@ -7,8 +7,8 @@ WORKDIR /workspace
 RUN corepack enable
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
-COPY packages/ui ./packages/ui
-COPY apps/fleet ./apps/fleet
+COPY frontend/packages/ui ./frontend/packages/ui
+COPY frontend/apps/fleet ./frontend/apps/fleet
 
 # A filtered install skips the root devDependencies (turbo), so build with pnpm's own
 # topological run: packages/ui first, then apps/fleet.
@@ -22,7 +22,7 @@ ENV PUBLIC_API_URL="" \
     PUBLIC_KEYCLOAK_REALM=fleetpulse \
     PUBLIC_KEYCLOAK_CLIENT_ID=fleetpulse-web
 
-COPY --from=build /workspace/apps/fleet/dist /usr/share/nginx/html/app
-COPY apps/fleet/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /workspace/frontend/apps/fleet/dist /usr/share/nginx/html/app
+COPY frontend/apps/fleet/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
 EXPOSE 4173

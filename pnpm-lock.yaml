@@ -198,7 +198,7 @@ importers:
         specifier: ^2.5.0
         version: 2.11.13
 
-  apps/customer:
+  frontend/apps/customer:
     dependencies:
       '@fleetpulse/ui':
         specifier: workspace:*
@@ -226,7 +226,7 @@ importers:
         specifier: ^6.0.0
         version: 6.4.6(jiti@2.7.0)
 
-  apps/fleet:
+  frontend/apps/fleet:
     dependencies:
       '@fleetpulse/ui':
         specifier: workspace:*
@@ -278,7 +278,7 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(jiti@2.7.0)(jsdom@25.0.1)
 
-  apps/landing:
+  frontend/apps/landing:
     dependencies:
       astro:
         specifier: ^5.1.0
@@ -288,7 +288,7 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  packages/ui:
+  frontend/packages/ui:
     devDependencies:
       '@types/react':
         specifier: ^18.3.12

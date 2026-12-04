@@ -1,4 +1,4 @@
-# apps/fleet – FleetPulse fleet app (web, desktop and Android)
+# frontend/apps/fleet – FleetPulse fleet app (web, desktop and Android)
 
 The fleet app shows the Keycloak login and the vehicle list (FTW-46). Since FTW-89 the same
 React code runs in three places:
@@ -9,7 +9,7 @@ React code runs in three places:
 | Windows desktop | `pnpm desktop:qa` / `pnpm desktop:prod` (Tauri 2) | `.exe` and `.msi` installers |
 | Android | `pnpm android:qa` / `pnpm android:prod` (Tauri 2) | debug `.apk` |
 
-Spec: [specs/FTW-89.md](../../specs/FTW-89.md) · Full guide: [docs/devops/tauri.md](../../docs/devops/tauri.md)
+Spec: [docs/specs/FTW-89.md](../../../docs/specs/FTW-89.md) · Full guide: [docs/devops/tauri.md](../../../docs/devops/tauri.md)
 
 ## 1. What FTW-89 added
 
@@ -145,7 +145,7 @@ java -version
 
 To use the same Rust: `rustup install 1.97.1` and `rustup default 1.97.1-x86_64-pc-windows-msvc`.
 After the first build you can see the crate versions with
-`cargo tree -i wry --manifest-path apps/fleet/src-tauri/Cargo.toml`.
+`cargo tree -i wry --manifest-path frontend/apps/fleet/src-tauri/Cargo.toml`.
 
 ### Steps (from the repository root)
 
@@ -176,7 +176,7 @@ After the first build you can see the crate versions with
    $env:SPRING_DATA_REDIS_HOST="localhost"
    $env:KEYCLOAK_ISSUER_URI="http://localhost:8080/realms/fleetpulse"
    $env:CORS_ALLOWED_ORIGINS="http://localhost:5173,http://tauri.localhost,http://localhost:1420"
-   .\gradlew.bat :backend:core-api:bootRun
+   .\gradlew.bat :backend:services:core-api:bootRun
    ```
 
    Expected: `Tomcat started on port 8083`.
@@ -194,7 +194,7 @@ After the first build you can see the crate versions with
 6. **Build variables pointing to the local stack** (terminal 3)
 
    ```powershell
-   cd apps\fleet
+   cd frontend\apps\fleet
    Set-Content .env.qa.local "VITE_API_BASE_URL=http://localhost:8083/api`nVITE_KEYCLOAK_URL=http://localhost:8080`nVITE_KEYCLOAK_REALM=fleetpulse`nVITE_KEYCLOAK_CLIENT_ID=fleetpulse-app"
    ```
 
@@ -239,7 +239,7 @@ After the first build you can see the crate versions with
 11. **Check that nothing generated is committed**
 
     ```powershell
-    cd ..\..
+    cd ..\..\..
     git status --short
     ```
 

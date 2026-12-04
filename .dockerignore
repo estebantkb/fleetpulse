@@ -8,8 +8,7 @@ node_modules
 !.env.example
 docs
 specs
-apps
-packages
+frontend
 tests
 automation
 spikes
