@@ -79,7 +79,7 @@ fail its definition of done.
    devices have no Keycloak user. Without this change, core-api would answer 401 to them when
    they are built.
 3. **The API gateway removes duplicated CORS headers** (`DedupeResponseHeader` in
-   `backend/api-gateway/src/main/resources/application.yml`). Now the gateway and core-api both
+   `backend/services/api-gateway/src/main/resources/application.yml`). Now the gateway and core-api both
    answer CORS. With two copies of `Access-Control-Allow-Origin` the browser rejects the answer
    with a CORS error, which is exactly what the definition of done forbids.
 
@@ -97,7 +97,7 @@ list) is in the root [README](../../README.md#run-the-vehicle-list-locally). In 
 docker compose -f infra/compose.yaml up -d postgres mongodb redis keycloak
 export SPRING_PROFILES_ACTIVE=local SERVER_PORT=8083
 export KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/fleetpulse
-./gradlew :backend:core-api:bootRun
+./gradlew :backend:services:core-api:bootRun
 curl -fsS http://localhost:8083/actuator/health
 ```
 
@@ -165,7 +165,7 @@ curl -i -X OPTIONS $API/api/v1/vehicles \
 ## Tests
 
 ```bash
-./gradlew :backend:core-api:test
+./gradlew :backend:services:core-api:test
 ```
 
 | Test | Checks |

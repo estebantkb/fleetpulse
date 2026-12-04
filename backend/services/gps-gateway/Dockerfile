@@ -1,5 +1,5 @@
 # Multi-stage build for FleetPulse backend services (FTW-42).
-# One Dockerfile per service under backend/<service>/Dockerfile; the deploy
+# One Dockerfile per service under backend/services/<service>/Dockerfile; the deploy
 # workflow discovers them automatically.
 #
 # Stage 1 builds the fat jar with the Gradle wrapper, stage 2 runs it on a
@@ -16,7 +16,7 @@ COPY gradle ./gradle
 COPY backend ./backend
 
 RUN chmod +x gradlew \
-    && ./gradlew --no-daemon :backend:assistant:bootJar -x test
+    && ./gradlew --no-daemon :backend:services:gps-gateway:bootJar -x test
 
 FROM eclipse-temurin:21-jre-jammy AS runtime
 WORKDIR /app
@@ -26,9 +26,11 @@ RUN groupadd --system fleetpulse \
     && useradd --system --gid fleetpulse --home-dir /app --shell /usr/sbin/nologin fleetpulse
 
 # `*-SNAPSHOT.jar` matches the Boot fat jar and skips the `-plain.jar`.
-COPY --from=builder /workspace/backend/assistant/build/libs/*-SNAPSHOT.jar /app/app.jar
+COPY --from=builder /workspace/backend/services/gps-gateway/build/libs/*-SNAPSHOT.jar /app/app.jar
 
 USER fleetpulse
-EXPOSE 8080
+# 4.2: gps-gateway also serves GPS103 devices on TCP 5001 (published only by
+# the NLB); the HTTP port is the Spring Boot default.
+EXPOSE 8080 5001
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

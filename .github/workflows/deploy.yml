@@ -75,13 +75,13 @@ jobs:
         # Pure shell so there is no jq dependency: build the JSON array by hand.
         run: |
           services=""
-          for dockerfile in backend/*/Dockerfile; do
+          for dockerfile in backend/services/*/Dockerfile; do
             [ -f "$dockerfile" ] || continue
             name=$(basename "$(dirname "$dockerfile")")
             services="${services:+$services,}\"${name}\""
           done
           if [ -z "$services" ]; then
-            echo "::error::No backend/*/Dockerfile found; nothing to publish."
+            echo "::error::No backend/services/*/Dockerfile found; nothing to publish."
             exit 1
           fi
           services="[${services}]"
@@ -127,7 +127,7 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.18.0
         with:
           context: .
-          file: backend/${{ matrix.service }}/Dockerfile
+          file: backend/services/${{ matrix.service }}/Dockerfile
           push: true
           labels: |
             org.opencontainers.image.version=${{ needs.discover.outputs.version }}
