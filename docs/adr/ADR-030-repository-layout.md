@@ -48,7 +48,7 @@ fleetpulse/
 │       (proto/ and events/ are added by the tasks that need them)
 │
 ├── infra/
-│   ├── Caddyfile, compose*.yaml, db/, keycloak/, terraform/
+│   ├── .env.example, Caddyfile, compose*.yaml, db/, keycloak/, terraform/
 │   └── automation/n8n/             #   moved from automation/
 │
 ├── tests/                          # System tests across frontend and backend
@@ -60,13 +60,14 @@ fleetpulse/
 │   ├── adr/                        #   + ADR-030-repository-layout.md
 │   ├── specs/                      #   moved from specs/
 │   ├── spikes/                     #   moved from spikes/ (archived learning exercises)
-│   ├── devops/, security/, sprint1/
+│   ├── devops/, security/
 │   └── definition-of-done.md
 │
-├── .github/, .husky/, gradle/
+├── .github/, gradle/
+├── .gitattributes, .gitignore, .dockerignore, .node-version, commitlint.config.js
 ├── package.json, pnpm-workspace.yaml, pnpm-lock.yaml, turbo.json
 ├── settings.gradle.kts, build.gradle.kts, gradlew, gradlew.bat
-└── README.md, CLAUDE.md, VERSION
+└── README.md, VERSION
 ```
 
 ### Old to new paths
@@ -79,7 +80,8 @@ fleetpulse/
 | `backend/<service>` | `backend/services/<service>` |
 | Gradle project `:backend:<service>` | `:backend:services:<service>` |
 | `automation/n8n` | `infra/automation/n8n` |
-| `specs/` | `docs/specs/` |
+| `.env.example` | `infra/.env.example` |
+| `specs/`, `sprint1/` | `docs/specs/` |
 | `spikes/` | `docs/spikes/` |
 
 ### Where new things go
@@ -92,6 +94,24 @@ fleetpulse/
 | Shared Java library | `backend/libs/<lib>` without a `Dockerfile` | `implementation(project(":backend:libs:<lib>"))` in its users |
 | REST endpoint, gRPC message or event | `contracts/` first | Regenerate clients and stubs |
 | Service in another language | New ADR first | Its own build file inside `backend/services/<svc>` |
+
+### Root files
+
+Only repository-wide tooling and entry-point files stay at the root:
+
+| File | Why it stays at the root |
+| --- | --- |
+| `.github/` | GitHub only reads workflows, templates, and `CODEOWNERS` at the root. |
+| `.gitignore`, `.gitattributes`, `README.md` | Repository-wide Git configuration and the landing page of the repo. |
+| `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json` | Turborepo requires `turbo.json` next to the workspace root `package.json`; repo-wide tools such as `commitlint` are also installed here. |
+| `.node-version` | Read by `setup-node` in CI and Node version managers (`fnm`, `nvm`) walking up from the working directory; applies to the whole repo, including `commitlint`. |
+| `commitlint.config.js` | Validates commit messages for the entire repo and uses JavaScript functions, so it cannot live as JSON inside `package.json`. |
+| `VERSION` | Product version read by Gradle, `deploy.yml`, and future frontend release steps. |
+| `settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `gradlew.bat`, `gradle/`, `.dockerignore` | Keeping both build-tool entry points (`pnpm`/`turbo` and Gradle) at the root is standard for multi-language monorepos so every build runs from one place. |
+
+Moving Gradle into `backend/` was explicitly rejected: it would change every Gradle project path again (`:backend:services:core-api` → `:services:core-api`), shrink the Docker build context to `backend/` (breaking `COPY VERSION` across the four Dockerfiles and `deploy.yml`), and force CI, SonarCloud, and IDE configurations to run from a subdirectory.
+
+`.env.example` was moved to `infra/.env.example` because Docker Compose looks for `.env` in the directory of the compose file (`infra/`), not at the repository root.
 
 ## Consequences
 
