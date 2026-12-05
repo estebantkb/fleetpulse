@@ -61,8 +61,7 @@ The criteria of the Jira task, written as Given / When / Then. Checked on 2026-1
 | Integration with Redis | The real Redis counter | Testcontainers | **Pending:** not used because Docker was not available to the author; proposal for FTW-55 |
 | Security scan | Headers and TLS | OWASP ZAP | QA environment (FTW-101) |
 
-Result reported by the author: `./gradlew :backend:api-gateway:test` → 10 tests, 0 failures
-(`docs/sprint1/FTW-50.md`).
+Result reported by the author: `./gradlew :backend:services:api-gateway:test` → 10 tests, 0 failures.
 
 ## 6. Observability (ODD)
 
@@ -89,8 +88,6 @@ Result reported by the author: `./gradlew :backend:api-gateway:test` → 10 test
   design.
 - **Fail-open rate limit:** if Redis is down there is no limit; accepted by design, but it should
   raise an alert.
-- **Task notes in Spanish:** `docs/sprint1/FTW-50.md` is written in Spanish; the working
-  agreement (Confluence 10.2) asks for English.
 
 ## 9. Links
 
@@ -99,4 +96,3 @@ Result reported by the author: `./gradlew :backend:api-gateway:test` → 10 test
 - Confluence: 4.2 C4 context and containers; 5.3 Redis; 7.2 OWASP Top 10 (A05, A09); ADR-015
 - Commits: `1e446ef` reactive gateway with JWT, rate limit and headers; `f293deb` Compose and docs
 - Pull request: #10 (`feature/FTW-50-api-gateway` → `dev`)
-- Task notes: `docs/sprint1/FTW-50.md`
