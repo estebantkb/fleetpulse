@@ -6,7 +6,6 @@ node_modules
 **/node_modules
 .env
 .env.*
-!.env.example
 docs
 frontend
 contracts

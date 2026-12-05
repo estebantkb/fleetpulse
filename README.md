@@ -48,7 +48,7 @@ and WebView2. See Confluence *4.9 Frontend architecture* and *11.3 Frontend spik
 
 Root files: `package.json`, `pnpm-workspace.yaml` and `turbo.json` (JavaScript workspaces and
 Turborepo), `settings.gradle.kts`, `build.gradle.kts` and `gradlew` / `gradlew.bat` (backend
-build), `.env.example` (environment variables), `.node-version` (Node.js version), `.dockerignore`
+build), `.node-version` (Node.js version), `.dockerignore`
 (keeps Docker build contexts minimal so backend Dockerfiles only send Gradle and `backend/`), and
 `.github/` (PR template and code owners). Per-image overrides like
 `frontend/apps/fleet/Dockerfile.dockerignore` restrict frontend image contexts to only the
@@ -61,11 +61,11 @@ required workspace files.
    git clone https://github.com/sampedro2002/fleetpulse.git
    cd fleetpulse
    ```
-2. Copy the example environment file (it only has local placeholders; never commit `.env`):
+2. Copy the example environment file (it only has local placeholders; never commit `infra/.env`):
    ```bash
-   cp .env.example .env
+   cp infra/.env.example infra/.env
    ```
-   On Windows PowerShell: `Copy-Item .env.example .env`
+   On Windows PowerShell: `Copy-Item infra/.env.example infra/.env`
 3. Start the local infrastructure:
    ```bash
    docker compose -f infra/compose.yaml up -d
@@ -111,7 +111,7 @@ local data).
 This walkthrough checks Core API directly with a Keycloak token and `curl`.
 
 1. From the repository root, start PostgreSQL, MongoDB, Redis and Keycloak.
-   Use the defaults in `.env.example` for this walkthrough.
+   Use the defaults in `infra/.env.example` for this walkthrough.
 
    ```bash
    docker compose -f infra/compose.yaml up -d postgres mongodb redis keycloak
