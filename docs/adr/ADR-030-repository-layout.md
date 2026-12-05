@@ -92,7 +92,7 @@ fleetpulse/
 | Shared TS library | `frontend/packages/<pkg>` | Nothing |
 | Java service | `backend/services/<svc>` with a `Dockerfile` | Nothing (Gradle and deploy discover it) |
 | Shared Java library | `backend/libs/<lib>` without a `Dockerfile` | `implementation(project(":backend:libs:<lib>"))` in its users |
-| REST endpoint, gRPC message or event | `contracts/` first | Regenerate clients and stubs |
+| REST endpoint, gRPC message or event | `contracts/` first | Update manual types/controllers for now (codegen is planned for a follow-up task) |
 | Service in another language | New ADR first | Its own build file inside `backend/services/<svc>` |
 
 ### Root files
