@@ -9,13 +9,11 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "turbo run lint",
-    "prepare": "husky"
+    "lint": "turbo run lint"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "husky": "^9.1.7",
     "turbo": "^2.5.0"
   }
 }

@@ -48,5 +48,5 @@ Thumbs.db
 # SonarScanner cache
 .sonar/
 
-# Local Husky hooks (commitlint runs in CI on PRs)
+# Personal Git hooks (not shared: commitlint runs in CI on PRs)
 .husky/

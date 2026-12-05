@@ -200,12 +200,17 @@ These rules come from Confluence *6.1 Delivery pipeline* (FTW-9) and the
    `feat(api): FTW-16 add vehicles contract` (key at the start of the subject).
    Allowed types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`,
    `style`, `revert`.
-   A **commit-msg hook** (Husky + commitlint) rejects any message without `FTW-<n>`; it is
-   installed by `pnpm install` (the `prepare` script). To check a message by hand:
+   The **Commitlint** CI check rejects any pull request with a commit message without `FTW-<n>`.
+   No Git hook is installed; if you previously had Husky enabled locally, run once:
+   ```bash
+   git config --unset core.hooksPath
+   rm -rf .husky
+   ```
+   To check a message locally before pushing:
    ```bash
    pnpm exec commitlint --edit .git/COMMIT_EDITMSG
    ```
-   GitHub merge commits (`Merge pull request ...`) are ignored by the hook and by CI.
+   GitHub merge commits (`Merge pull request ...`) are ignored by CI.
 3. **Jira key:** write it in capitals with a hyphen (`FTW-31`, not `ftw-31` or `FTW31`) in the
    branch, the commits and the PR title. Only then do they appear in the Jira task.
 4. **Pull requests:** open the PR to `dev`, fill the PR template and ask for a review. A PR is merged
