@@ -20,6 +20,7 @@
     "android:prod": "tauri android build --apk --debug --config src-tauri/tauri.prod.conf.json"
   },
   "dependencies": {
+    "@fleetpulse/contracts": "workspace:*",
     "@fleetpulse/ui": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
     "oidc-client-ts": "^3.5.0",

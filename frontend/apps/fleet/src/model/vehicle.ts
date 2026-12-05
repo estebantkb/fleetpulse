@@ -1,33 +1,6 @@
-// Model of GET /api/v1/vehicles, from contracts/openapi/components.yaml
-// (schemas Vehicle, GpsDevice and LiveState).
+import type { components } from "@fleetpulse/contracts";
 
-export type DeviceType = "COBAN" | "PHONE" | "OSMAND";
-
-export interface GpsDevice {
-  imei: string;
-  type: DeviceType;
-  ownership: "BOUGHT" | "RENTED" | "CUSTOMER";
-  installationStatus?: "PENDING" | "INSTALLED";
-}
-
-export interface LiveState {
-  online: boolean;
-  lat: number;
-  lon: number;
-  /** km/h */
-  speed?: number | null;
-  heading?: number | null;
-  /** ISO 8601 date-time */
-  recordedAt: string;
-}
-
-export interface Vehicle {
-  id: string;
-  plate: string;
-  model: string;
-  driverId?: string | null;
-  ownerId?: string | null;
-  device: GpsDevice;
-  /** Absent when the device never reported. */
-  live?: LiveState | null;
-}
+export type GpsDevice = components["schemas"]["GpsDevice"];
+export type DeviceType = GpsDevice["type"];
+export type LiveState = components["schemas"]["LiveState"];
+export type Vehicle = components["schemas"]["Vehicle"];

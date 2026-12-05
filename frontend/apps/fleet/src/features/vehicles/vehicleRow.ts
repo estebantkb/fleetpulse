@@ -23,7 +23,7 @@ function formatTime(iso: string, locale?: string): string {
 export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
   const live = vehicle.live ?? null;
   return {
-    id: vehicle.id,
+    id: vehicle.id ?? "",
     plate: vehicle.plate,
     model: vehicle.model,
     deviceType: vehicle.device.type,
