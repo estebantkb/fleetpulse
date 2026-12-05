@@ -1,7 +1,5 @@
 plugins {
-    java
-    id("org.springframework.boot")
-    id("io.spring.dependency-management")
+    id("fleetpulse.spring-service")
 }
 
 // Spring Cloud train for Spring Boot 4.1.x: 2025.1.x is built against Boot 4.0/4.1
@@ -10,7 +8,7 @@ plugins {
 // The BOM must be declared here: the root build only imports the Spring Boot BOM.
 configure<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension> {
     imports {
-        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.1.5")
+        mavenBom(libs.spring.cloud.dependencies.get().toString())
     }
 }
 

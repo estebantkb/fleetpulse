@@ -1,3 +1,7 @@
+pluginManagement {
+    includeBuild("build-logic")
+}
+
 rootProject.name = "fleetpulse"
 
 listOf("backend/services", "backend/libs").forEach { parent ->
