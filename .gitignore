@@ -10,7 +10,8 @@ node_modules/
 dist/
 build/
 .astro/
-out/
+/out/
+frontend/**/out/
 contracts/generated/
 
 # Gradle
