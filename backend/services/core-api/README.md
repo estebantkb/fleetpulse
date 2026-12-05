@@ -7,8 +7,9 @@ Business core of FleetPulse: Java 21 and Spring Boot 4.1.3. It sits behind the A
 
 | Package | Contains | Task |
 | --- | --- | --- |
-| `com.fleetpulse.coreapi.vehicle` | Vehicle list: `GET /api/v1/vehicles` (PostgreSQL + Redis live state) | FTW-43 |
-| `com.fleetpulse.coreapi.security` | Keycloak resource server, role mapping, JSON 401/403 and CORS | FTW-56 |
+| `com.fleetpulse.coreapi.domain.vehicle` | Pure domain models (`VehicleSummary`, `GpsDeviceInfo`, `LiveState`) | FTW-43, FTW-129 |
+| `com.fleetpulse.coreapi.application` | Use cases and outbound ports (`ListVisibleVehiclesUseCase`, `VehicleCatalogPort`, `LiveStatePort`) | FTW-43, FTW-129 |
+| `com.fleetpulse.coreapi.adapters` | Web (`in/web`), JDBC/Redis (`out/persistence`, `out/redis`), Spring wiring (`config`), and Keycloak resource server (`security`) | FTW-43, FTW-56, FTW-129 |
 
 | Endpoint | Token | Notes |
 | --- | --- | --- |

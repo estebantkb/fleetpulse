@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.security;
+package com.fleetpulse.coreapi.adapters.security;
 
 import java.util.List;
 import java.util.regex.Pattern;

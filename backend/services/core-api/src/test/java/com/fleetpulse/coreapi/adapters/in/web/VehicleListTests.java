@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.vehicle;
+package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.coreapi.adapters.out.persistence.JdbcVehicleCatalogAdapterTests;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -44,7 +45,7 @@ class VehicleListTests {
 
     @BeforeAll
     void seedDatabase() {
-        VehicleQueryTests.seedVehicles(jdbc);
+        JdbcVehicleCatalogAdapterTests.seedVehicles(jdbc);
     }
 
     @Test

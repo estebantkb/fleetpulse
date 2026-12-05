@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.security;
+package com.fleetpulse.coreapi.adapters.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

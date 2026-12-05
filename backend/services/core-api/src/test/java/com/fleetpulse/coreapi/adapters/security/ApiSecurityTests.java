@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.security;
+package com.fleetpulse.coreapi.adapters.security;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;

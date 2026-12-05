@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.security;
+package com.fleetpulse.coreapi.adapters.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
