@@ -185,16 +185,12 @@ resource "aws_autoscaling_group" "replicas" {
     version = aws_launch_template.replica.latest_version
   }
 
-  # A new launch template version (user data, AMI, size) rolls the replicas
-  # one by one, keeping two out of three serving.
-  instance_refresh {
-    strategy = "Rolling"
-
-    preferences {
-      min_healthy_percentage = 66
-      instance_warmup        = 600
-    }
-  }
+  # No instance_refresh: the Learner Lab SCP denies
+  # autoscaling:StartInstanceRefresh. Image and .env changes need no new
+  # instance (fleetpulse-sync picks them up every 5 minutes). After a change to
+  # the launch template (user data, AMI, size), terminate the replicas one by
+  # one and the ASG relaunches them from the latest version:
+  #   aws autoscaling terminate-instance-in-auto-scaling-group   #     --no-should-decrement-desired-capacity --instance-id <id>
 
   tag {
     key                 = "Name"

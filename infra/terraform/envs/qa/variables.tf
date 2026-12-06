@@ -37,14 +37,14 @@ variable "dockerhub_username" {
 }
 
 variable "images" {
-  description = "Moving tags pushed by .github/workflows/deploy.yml on every push to test. fleet-app is not built by CI yet (manual tag)."
+  description = "Moving tags pushed by .github/workflows/deploy.yml on every push to test. Backend images go to bnsampedro/fleetpulsebackend; fleet-app is not built by CI yet and is pushed by hand to bnsampedro/fleetpulsefrontend."
   type        = map(string)
   default = {
-    CORE_API_IMAGE    = "docker.io/bnsampedro/fleetpulse:core-api-qa"
-    GPS_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulse:gps-gateway-qa"
-    API_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulse:api-gateway-qa"
-    ASSISTANT_IMAGE   = "docker.io/bnsampedro/fleetpulse:assistant-qa"
-    FLEET_APP_IMAGE   = "docker.io/bnsampedro/fleetpulse:fleet-app-qa-3414a55"
+    CORE_API_IMAGE    = "docker.io/bnsampedro/fleetpulsebackend:core-api-qa"
+    GPS_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:gps-gateway-qa"
+    API_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:api-gateway-qa"
+    ASSISTANT_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:assistant-qa"
+    FLEET_APP_IMAGE   = "docker.io/bnsampedro/fleetpulsefrontend:fleet-app-qa"
   }
 }
 

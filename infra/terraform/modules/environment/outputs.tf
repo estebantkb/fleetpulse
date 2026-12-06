@@ -32,7 +32,7 @@ output "ssm_env_path" {
 }
 
 output "manual_parameters" {
-  description = "Parameters created with REPLACE_ME that must be filled by hand once."
+  description = "Parameters created with REPLACE_ME that must be filled by hand once (the Docker Hub token is optional)."
   value = [
     aws_ssm_parameter.mongodb_uri.name,
     aws_ssm_parameter.dockerhub_token.name,

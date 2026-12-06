@@ -99,9 +99,10 @@ resource "aws_ssm_parameter" "mongodb_uri" {
   }
 }
 
-# The images live in a private Docker Hub repository, so the replicas log in
-# before pulling. Fill the token once (a Docker Hub access token with read
-# scope), the same way as MONGODB_URI.
+# Optional Docker Hub login. bnsampedro/fleetpulsebackend and
+# bnsampedro/fleetpulsefrontend are public, so the replicas pull anonymously
+# while the token is REPLACE_ME; set a read-only access token if the
+# repositories become private or hit the anonymous pull rate limit.
 resource "aws_ssm_parameter" "dockerhub_username" {
   name  = "/fleetpulse/${var.env}/dockerhub/USERNAME"
   type  = "String"

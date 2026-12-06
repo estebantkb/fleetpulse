@@ -30,7 +30,7 @@ shared state per environment:
 | --- | --- | --- |
 | Hostname | `qa.fleetpulse.systems` | `fleetpulse.systems` (`www` redirects) |
 | Branch deployed | `test` | `main` |
-| Images | `bnsampedro/fleetpulse:<svc>-qa` | `bnsampedro/fleetpulse:<svc>-prod` |
+| Images (public Docker Hub) | `bnsampedro/fleetpulsebackend:<svc>-qa`, `bnsampedro/fleetpulsefrontend:fleet-app-qa` | `bnsampedro/fleetpulsebackend:<svc>-prod`, `bnsampedro/fleetpulsefrontend:fleet-app-prod` |
 | Replicas | `replicas` (default 3) × `t3.medium` | same |
 | RDS | `db.t3.micro`, Single-AZ | `db.t3.micro`, Single-AZ (`db_multi_az` for HA) |
 | ElastiCache | 1 node `cache.t3.micro` | 1 node (`redis_replicas` > 0 for failover) |
@@ -73,7 +73,7 @@ There are no AWS credentials in CI. Every replica runs
    from the public repository;
 2. rebuilds `/opt/fleetpulse/.env` from every SSM parameter under
    `/fleetpulse/<env>/env/` (the parameter name is the variable name);
-3. logs in to Docker Hub with `/fleetpulse/<env>/dockerhub/{USERNAME,TOKEN}`;
+3. logs in to Docker Hub with `/fleetpulse/<env>/dockerhub/{USERNAME,TOKEN}` only when a token is set (the repositories are public);
 4. on first run, creates the `keycloak` database and applies
    `infra/db/postgres/schema.sql` on RDS (idempotent);
 5. `docker compose pull` and `up -d` with `compose.<env>.yaml` + `compose.aws.yaml`.
@@ -115,6 +115,7 @@ around what its policies deny:
 | `iam:CreateRole`, OIDC providers | Replicas use the existing `LabInstanceProfile` (`instance_profile_name`); no GitHub OIDC role, so CI does not call AWS and the replicas pull instead (section 1). |
 | CloudFront | The frontends are served by the replicas behind the ALB, not from S3 + CloudFront. |
 | `s3:GetBucketObjectLockConfiguration` (SCP) | `aws_s3_bucket` cannot be used; `bootstrap/` creates the state bucket with the AWS CLI. |
+| `autoscaling:StartInstanceRefresh` (SCP) | No `instance_refresh`. Image and `.env` changes need no new instance; after a launch template change, terminate the replicas one at a time with `aws autoscaling terminate-instance-in-auto-scaling-group --no-should-decrement-desired-capacity --instance-id <id>` and the ASG relaunches them. |
 
 Learner Lab credentials expire with the lab session: export fresh ones before
 every `terraform` run. On a regular AWS account, swap `LabInstanceProfile` for
@@ -164,22 +165,28 @@ terraform apply
    | `qa` | CNAME | `<alb_dns_name>` |
 
 2. **Values from outside AWS**, once per environment (Terraform creates them
-   as `REPLACE_ME` and never overwrites them; the replicas wait until both are
-   set):
+   as `REPLACE_ME` and never overwrites them). The replicas wait for
+   `MONGODB_URI`; the Docker Hub token is optional because the image
+   repositories are public:
 
    ```bash
    aws ssm put-parameter --overwrite --type SecureString \
      --name /fleetpulse/qa/env/MONGODB_URI \
      --value 'mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fleetpulse?retryWrites=true&w=majority'
    aws ssm put-parameter --overwrite --type SecureString \
-     --name /fleetpulse/qa/dockerhub/TOKEN --value '<Docker Hub read-only access token>'
+     --name /fleetpulse/qa/dockerhub/TOKEN --value '<Docker Hub read-only access token>'   # optional
    ```
 
    In MongoDB Atlas, allow the replicas' public IPs in the project's IP
    access list (or `0.0.0.0/0` with a strong password, since replicas get new
    IPs when they are replaced).
 
-3. When the replicas are healthy, set `asg_health_check_type = "ELB"` so an
+3. **Images.** `deploy.yml` pushes the backend images to
+   `bnsampedro/fleetpulsebackend` with the moving tags `<svc>-qa` / `<svc>-prod`.
+   The fleet web app is not built by CI yet: push it by hand as
+   `bnsampedro/fleetpulsefrontend:fleet-app-qa` (and `fleet-app-prod`).
+
+4. When the replicas are healthy, set `asg_health_check_type = "ELB"` so an
    unhealthy replica gets replaced, and `replicas = 3` for one per AZ.
 
 ### 4.4 Variables (envs/qa, envs/prod)
@@ -189,7 +196,7 @@ terraform apply
 | `state_bucket` | *required* | Same bucket as `backend.hcl` (reads the shared state) |
 | `replicas` | `3` | EC2 replicas (min = max = desired) |
 | `instance_type` | `t3.medium` | The full stack needs about 4 GB |
-| `asg_health_check_type` | `EC2` | `ELB` once the manual parameters are set |
+| `asg_health_check_type` | `EC2` | `ELB` once `MONGODB_URI` is set and the images exist |
 | `git_branch` | `test` / `main` | Branch the replicas deploy |
 | `images` | `<svc>-qa` / `<svc>-prod` moving tags | Image variables for compose |
 | `db_instance_class`, `db_multi_az` | `db.t3.micro`, `false` | RDS size and standby |

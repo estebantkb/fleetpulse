@@ -6,7 +6,7 @@
 # 2. Clones the public repository at the environment branch.
 # 3. Installs /usr/local/bin/fleetpulse-sync and a systemd timer that runs it
 #    every 5 minutes: pull the branch, rebuild .env from SSM, log in to Docker
-#    Hub, `docker compose pull` and `up -d`. That is the whole deploy path.
+#    Hub when a token is set, `docker compose pull` and `up -d`. That is the whole deploy path.
 # 4. Creates the `keycloak` database and the schema on RDS (idempotent).
 #
 # No secret is written here: everything comes from SSM at run time.
@@ -59,11 +59,11 @@ fi
 
 DH_USER=$(aws ssm get-parameter --region "$FP_REGION" --name "/fleetpulse/$FP_ENV/dockerhub/USERNAME" --query Parameter.Value --output text)
 DH_TOKEN=$(aws ssm get-parameter --region "$FP_REGION" --name "/fleetpulse/$FP_ENV/dockerhub/TOKEN" --with-decryption --query Parameter.Value --output text)
-if [ "$DH_TOKEN" = "$PLACEHOLDER" ]; then
-  echo "fleetpulse-sync: Docker Hub token still $PLACEHOLDER in SSM; not starting the stack."
-  exit 0
+# The image repositories are public; the token only matters if they become
+# private (or to lift Docker Hub's anonymous pull rate limit).
+if [ "$DH_TOKEN" != "$PLACEHOLDER" ]; then
+  echo "$DH_TOKEN" | docker login --username "$DH_USER" --password-stdin >/dev/null
 fi
-echo "$DH_TOKEN" | docker login --username "$DH_USER" --password-stdin >/dev/null
 
 # Database bootstrap, idempotent: the keycloak database, extensions and tables.
 # Read single keys instead of sourcing the file: values such as MONGODB_URI
