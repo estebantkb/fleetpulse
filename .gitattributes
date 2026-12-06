@@ -1,0 +1,4 @@
+
+# Shell scripts rendered into EC2 user data must keep LF line endings (FTW-48).
+*.sh text eol=lf
+*.tftpl text eol=lf
