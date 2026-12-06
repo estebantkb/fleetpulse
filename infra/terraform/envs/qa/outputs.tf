@@ -29,3 +29,7 @@ output "ssm_env_path" {
 output "manual_parameters" {
   value = module.environment.manual_parameters
 }
+
+output "mongo_private_ip" {
+  value = module.environment.mongo_private_ip
+}

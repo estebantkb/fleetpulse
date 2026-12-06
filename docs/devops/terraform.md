@@ -23,7 +23,7 @@ shared state per environment:
                   ElastiCache Redis 7 (TLS + AUTH)
                   SQS vector-sync + DLQ (maxReceiveCount 3)
                   DynamoDB fleetpulse-<env>-command-audit
-                  MongoDB Atlas M0 (outside AWS)
+                  MongoDB 8 on its own EC2 + EBS (mongo_mode = ec2, default) or Atlas
 ```
 
 | Layer | QA | PROD |
@@ -37,7 +37,7 @@ shared state per environment:
 | DynamoDB PITR | off | on |
 
 The replicas are stateless: everything that must survive a replica lives in
-RDS, ElastiCache, Atlas, SQS or DynamoDB, so the ALB can send any request to
+RDS, ElastiCache, MongoDB, SQS or DynamoDB, so the ALB can send any request to
 any replica. Keycloak runs on every replica with a local cache; user sessions
 persist in PostgreSQL and ALB stickiness keeps a browser on one replica during
 the login flow.
@@ -97,6 +97,7 @@ infra/terraform/
     ├── network/            # VPC, 3 public + 3 data subnets, IGW, endpoints, sg-alb
     ├── alb/                # ALB, :80 -> 301, :443 with 404 default
     └── environment/        # data.tf: SGs, RDS, ElastiCache, SQS, DynamoDB
+                            # mongo.tf: MongoDB EC2 + EBS volume + sg-mongo (mongo_mode = ec2)
                             # ssm.tf: /fleetpulse/<env>/ parameters and generated secrets
                             # compute.tf: target group, host rules, launch template, ASG
                             # user_data.sh.tftpl: replica bootstrap + fleetpulse-sync
@@ -164,22 +165,27 @@ terraform apply
    | `www` | CNAME | `<alb_dns_name>` |
    | `qa` | CNAME | `<alb_dns_name>` |
 
-2. **Values from outside AWS**, once per environment (Terraform creates them
-   as `REPLACE_ME` and never overwrites them). The replicas wait for
-   `MONGODB_URI`; the Docker Hub token is optional because the image
-   repositories are public:
+2. **MongoDB.** With the default `mongo_mode = "ec2"` nothing is manual:
+   Terraform creates one MongoDB instance per environment (`mongo:8.0.38` on
+   a fixed private IP, `10.20.0.10` QA / `10.20.0.11` PROD, data on a separate
+   encrypted EBS volume, port 27017 open only to that environment's replicas),
+   runs `infra/db/mongo/init-mongo.js` and `init-users.js` on first boot, and
+   writes `MONGODB_URI` (application user) to SSM. It is a single instance,
+   not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
+
+   ```hcl
+   mongo_mode        = "atlas"
+   atlas_mongodb_uri = "mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fleetpulse?retryWrites=true&w=majority"
+   ```
+
+   and allow `0.0.0.0/0` in the Atlas IP access list (replicas get new public
+   IPs when they are replaced). The Docker Hub token is optional because the
+   image repositories are public:
 
    ```bash
    aws ssm put-parameter --overwrite --type SecureString \
-     --name /fleetpulse/qa/env/MONGODB_URI \
-     --value 'mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fleetpulse?retryWrites=true&w=majority'
-   aws ssm put-parameter --overwrite --type SecureString \
-     --name /fleetpulse/qa/dockerhub/TOKEN --value '<Docker Hub read-only access token>'   # optional
+     --name /fleetpulse/qa/dockerhub/TOKEN --value '<Docker Hub read-only access token>'
    ```
-
-   In MongoDB Atlas, allow the replicas' public IPs in the project's IP
-   access list (or `0.0.0.0/0` with a strong password, since replicas get new
-   IPs when they are replaced).
 
 3. **Images.** `deploy.yml` pushes the backend images to
    `bnsampedro/fleetpulsebackend` with the moving tags `<svc>-qa` / `<svc>-prod`.
@@ -196,7 +202,8 @@ terraform apply
 | `state_bucket` | *required* | Same bucket as `backend.hcl` (reads the shared state) |
 | `replicas` | `3` | EC2 replicas (min = max = desired) |
 | `instance_type` | `t3.medium` | The full stack needs about 4 GB |
-| `asg_health_check_type` | `EC2` | `ELB` once `MONGODB_URI` is set and the images exist |
+| `asg_health_check_type` | `EC2` | `ELB` once the images exist and the replicas are healthy |
+| `mongo_mode` | `ec2` | `ec2` (MongoDB instance per env) or `atlas` (`atlas_mongodb_uri`) |
 | `git_branch` | `test` / `main` | Branch the replicas deploy |
 | `images` | `<svc>-qa` / `<svc>-prod` moving tags | Image variables for compose |
 | `db_instance_class`, `db_multi_az` | `db.t3.micro`, `false` | RDS size and standby |
@@ -206,8 +213,10 @@ terraform apply
 ### 4.5 Secrets
 
 No secret is in the repository. Terraform generates the PostgreSQL, Redis,
-Keycloak admin, Keycloak backend client and n8n secrets (`random_password`)
-and stores them as `SecureString` parameters under `/fleetpulse/<env>/env/`.
+Keycloak admin, Keycloak backend client, n8n and MongoDB secrets
+(`random_password`) and stores them as `SecureString` parameters under
+`/fleetpulse/<env>/env/` (MongoDB root and application passwords under
+`/fleetpulse/<env>/mongo/`).
 They are also in the Terraform state, which lives in the private,
 KMS-encrypted, versioned state bucket. Read one with
 `aws ssm get-parameter --with-decryption --name /fleetpulse/qa/env/KEYCLOAK_ADMIN_PASSWORD`.
@@ -221,13 +230,15 @@ KMS-encrypted, versioned state bucket. Read one with
 | ALB | ~0.0225 $/h + LCU | 0.0225 $/h | 0.0225 $/h |
 | RDS `db.t3.micro` × 2 | ~0.018 $/h | 0.036 $/h | 0.036 $/h |
 | ElastiCache `cache.t3.micro` × 2 | ~0.017 $/h | 0.034 $/h | 0.034 $/h |
+| MongoDB `t3.micro` × 2 + public IPv4 + 2 × 10 GB EBS | ~0.0104 $/h | ~0.035 $/h | ~0.035 $/h |
 | SQS, DynamoDB, SSM, S3 state | — | ~0 | ~0 |
-| **Total** | | **~0.20 $/h (~4.8 $/day)** | **~0.39 $/h (~9.3 $/day)** |
+| **Total** | | **~0.24 $/h (~5.6 $/day)** | **~0.43 $/h (~10.2 $/day)** |
 
 With a 50 USD Learner Lab credit, keep `replicas = 1` while developing, scale
 to 3 for the demo, and `terraform destroy` envs/prod and envs/qa (then shared)
 when the environment is not needed. The Learner Lab stops EC2 instances when
-the session ends, but RDS, ElastiCache and the ALB keep billing.
+the session ends (MongoDB data stays on its EBS volume), but RDS, ElastiCache
+and the ALB keep billing.
 
 ## 6. References
 

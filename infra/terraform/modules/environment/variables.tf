@@ -158,6 +158,36 @@ variable "redis_replicas" {
   default     = 0
 }
 
+variable "mongo_mode" {
+  description = "ec2: a MongoDB instance per environment created here (mongo.tf). atlas: use atlas_mongodb_uri."
+  type        = string
+  default     = "ec2"
+
+  validation {
+    condition     = contains(["ec2", "atlas"], var.mongo_mode)
+    error_message = "mongo_mode must be ec2 or atlas."
+  }
+}
+
+variable "mongo_instance_type" {
+  description = "Size of the MongoDB instance (WiredTiger cache is capped at 0.25 GB to fit a t3.micro)."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "mongo_volume_size" {
+  description = "GB of the encrypted EBS volume holding /data/mongo."
+  type        = number
+  default     = 10
+}
+
+variable "atlas_mongodb_uri" {
+  description = "MongoDB Atlas connection string, only used when mongo_mode = atlas."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "dynamodb_pitr" {
   description = "Point-in-time recovery for the command audit table."
   type        = bool

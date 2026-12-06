@@ -31,10 +31,12 @@ output "ssm_env_path" {
   value       = "${local.env_path}/"
 }
 
+output "mongo_private_ip" {
+  description = "MongoDB instance of this environment (mongo_mode = ec2)."
+  value       = local.mongo_ec2 ? local.mongo_private_ip : null
+}
+
 output "manual_parameters" {
-  description = "Parameters created with REPLACE_ME that must be filled by hand once (the Docker Hub token is optional)."
-  value = [
-    aws_ssm_parameter.mongodb_uri.name,
-    aws_ssm_parameter.dockerhub_token.name,
-  ]
+  description = "Parameters created with REPLACE_ME that may be filled by hand (optional Docker Hub token)."
+  value       = [aws_ssm_parameter.dockerhub_token.name]
 }

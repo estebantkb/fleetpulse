@@ -84,19 +84,20 @@ resource "aws_ssm_parameter" "secret" {
   value = local.secret_env[each.key]
 }
 
-# MongoDB Atlas connection string, e.g.
-#   mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fleetpulse?retryWrites=true&w=majority
-# Fill it once with:
-#   aws ssm put-parameter --overwrite --type SecureString \
-#     --name /fleetpulse/<env>/env/MONGODB_URI --value '<uri>'
+# MongoDB connection string used by core-api and gps-gateway.
+#   mongo_mode = "ec2"   -> the environment's own MongoDB instance (mongo.tf),
+#                           application user, fixed private IP.
+#   mongo_mode = "atlas" -> var.atlas_mongodb_uri, e.g.
+#     mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fleetpulse?retryWrites=true&w=majority
+#     (REPLACE_ME while empty: the replicas wait for it).
 resource "aws_ssm_parameter" "mongodb_uri" {
-  name  = "${local.env_path}/MONGODB_URI"
-  type  = "SecureString"
-  value = local.placeholder
-
-  lifecycle {
-    ignore_changes = [value]
-  }
+  name = "${local.env_path}/MONGODB_URI"
+  type = "SecureString"
+  value = (
+    local.mongo_ec2
+    ? "mongodb://fleetpulse:${random_password.mongo_app[0].result}@${local.mongo_private_ip}:27017/fleetpulse?authSource=fleetpulse"
+    : (var.atlas_mongodb_uri != "" ? var.atlas_mongodb_uri : local.placeholder)
+  )
 }
 
 # Optional Docker Hub login. bnsampedro/fleetpulsebackend and

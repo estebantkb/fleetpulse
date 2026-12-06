@@ -82,3 +82,16 @@ variable "dynamodb_pitr" {
   type    = bool
   default = true
 }
+
+variable "mongo_mode" {
+  description = "ec2 (MongoDB instance created by Terraform) or atlas (atlas_mongodb_uri)."
+  type        = string
+  default     = "ec2"
+}
+
+variable "atlas_mongodb_uri" {
+  description = "Only with mongo_mode = atlas. Set it in terraform.tfvars (git-ignored), never in this file."
+  type        = string
+  default     = ""
+  sensitive   = true
+}

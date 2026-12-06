@@ -80,4 +80,7 @@ module "environment" {
   redis_node_type     = var.redis_node_type
   redis_replicas      = var.redis_replicas
   dynamodb_pitr       = var.dynamodb_pitr
+
+  mongo_mode        = var.mongo_mode
+  atlas_mongodb_uri = var.atlas_mongodb_uri
 }
