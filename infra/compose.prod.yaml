@@ -349,6 +349,19 @@ services:
       DATABASE_NAME: "${POSTGRES_DB:-fleetpulse}"
       DATABASE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
       DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      # FTW-58: the CMS tables live in their own schema of this environment's database,
+      # so the PROD content never mixes with core-api tables nor with the other environment.
+      DATABASE_SCHEMA: cms
+      # Draft starter content on an empty CMS; the Product Owner reviews and publishes it.
+      CMS_SEED: "${CMS_SEED:-draft}"
+      # Strapi secrets: required when the web profile runs, different in QA and PROD
+      # (see infra/.env.example). Empty defaults keep the other services deployable.
+      APP_KEYS: "${CMS_APP_KEYS:-}"
+      API_TOKEN_SALT: "${CMS_API_TOKEN_SALT:-}"
+      ADMIN_JWT_SECRET: "${CMS_ADMIN_JWT_SECRET:-}"
+      TRANSFER_TOKEN_SALT: "${CMS_TRANSFER_TOKEN_SALT:-}"
+      JWT_SECRET: "${CMS_JWT_SECRET:-}"
+      ENCRYPTION_KEY: "${CMS_ENCRYPTION_KEY:-}"
     expose:
       - "1337"
     depends_on:
