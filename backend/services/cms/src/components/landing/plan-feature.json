@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_landing_plan_features",
+  "info": {
+    "displayName": "Plan feature",
+    "description": "One line of the feature list of a plan card"
+  },
+  "options": {},
+  "attributes": {
+    "text": { "type": "string", "required": true, "maxLength": 120 },
+    "included": { "type": "boolean", "default": true }
+  }
+}

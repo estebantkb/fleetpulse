@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_landing_calls_to_action",
+  "info": {
+    "displayName": "Call to action",
+    "description": "Button label and the link it opens"
+  },
+  "options": {},
+  "attributes": {
+    "label": { "type": "string", "required": true, "maxLength": 40 },
+    "url": { "type": "string", "required": true, "maxLength": 300 }
+  }
+}

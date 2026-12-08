@@ -1,0 +1,18 @@
+{
+  "kind": "collectionType",
+  "collectionName": "faqs",
+  "info": {
+    "singularName": "faq",
+    "pluralName": "faqs",
+    "displayName": "FAQ",
+    "description": "Frequently asked question with its answer"
+  },
+  "options": { "draftAndPublish": true },
+  "pluginOptions": {},
+  "attributes": {
+    "order": { "type": "integer", "required": true, "min": 1, "default": 1 },
+    "question": { "type": "string", "required": true, "maxLength": 200 },
+    "answer": { "type": "text", "required": true, "maxLength": 2000 },
+    "category": { "type": "enumeration", "enum": ["general", "plans", "devices", "security"], "default": "general", "required": true }
+  }
+}

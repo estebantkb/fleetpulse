@@ -1,0 +1,20 @@
+{
+  "kind": "collectionType",
+  "collectionName": "problem_solutions",
+  "info": {
+    "singularName": "problem-solution",
+    "pluralName": "problem-solutions",
+    "displayName": "Problem and solution",
+    "description": "One of the problems FleetPulse solves and how it solves it (three cards on the landing page)"
+  },
+  "options": { "draftAndPublish": true },
+  "pluginOptions": {},
+  "attributes": {
+    "order": { "type": "integer", "required": true, "min": 1, "default": 1 },
+    "problemTitle": { "type": "string", "required": true, "maxLength": 80 },
+    "problemText": { "type": "text", "required": true, "maxLength": 400 },
+    "solutionTitle": { "type": "string", "required": true, "maxLength": 80 },
+    "solutionText": { "type": "text", "required": true, "maxLength": 400 },
+    "icon": { "type": "string", "maxLength": 40 }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "singleType",
+  "collectionName": "heroes",
+  "info": {
+    "singularName": "hero",
+    "pluralName": "heroes",
+    "displayName": "Hero",
+    "description": "Top block of the landing page: headline, subtitle and the two main buttons (FTW-19 design)"
+  },
+  "options": { "draftAndPublish": true },
+  "pluginOptions": {},
+  "attributes": {
+    "title": { "type": "string", "required": true, "maxLength": 120 },
+    "subtitle": { "type": "text", "required": true, "maxLength": 300 },
+    "signIn": { "type": "component", "repeatable": false, "component": "landing.call-to-action", "required": true },
+    "downloadApp": { "type": "component", "repeatable": false, "component": "landing.call-to-action", "required": true },
+    "image": { "type": "media", "multiple": false, "required": false, "allowedTypes": ["images"] }
+  }
+}
