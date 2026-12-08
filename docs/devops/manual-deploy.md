@@ -201,6 +201,8 @@ Every team member can start the backend infrastructure and frontend locally:
 5. **Start Fleet web:**
    ```bash
    pnpm install
+   # The fleet app imports @fleetpulse/ui from its dist/ folder, which a fresh clone does not have.
+   pnpm --filter @fleetpulse/ui build
    VITE_API_BASE_URL=http://localhost:8081/api VITE_KEYCLOAK_URL=http://localhost:8080 \
      pnpm --filter @fleetpulse/fleet dev --strictPort --port 5173
    ```
