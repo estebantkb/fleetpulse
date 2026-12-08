@@ -35,7 +35,7 @@ FTW-40 depends on this task.
 
 | Area | Contract |
 | --- | --- |
-| Modules | `infra/terraform/modules/network` (VPC, 2 public and 2 private subnets, security groups, DynamoDB endpoint, optional NAT), `modules/compute` (EC2 Amazon Linux 2023, IMDSv2, encrypted EBS, Elastic IP, user-data with Docker and Compose, IAM role), `modules/data` (S3 backups with lifecycle, DynamoDB `command_audit`) |
+| Modules | `infra/terraform/modules/network` (VPC, 2 public and 2 private subnets, security groups, DynamoDB endpoint, optional NAT), `modules/compute` (EC2 Amazon Linux 2023, IMDSv2, EBS — unencrypted in Learner Lab because the `voclabs` role cannot use the `aws/ebs` KMS key and encrypted launches fail with `Client.InternalError`, Elastic IP, user-data with Docker and Compose, IAM role), `modules/data` (S3 backups with lifecycle, DynamoDB `command_audit`) |
 | Environments | `infra/terraform/envs/qa` (`10.10.0.0/16`, `t3.medium`, 60 GB) and `envs/prod` (`10.20.0.0/16`, `m6i.large`, 100 GB), each with its own state |
 | Remote state | S3 bucket and DynamoDB lock table, template in `infra/terraform/backend.hcl.example` (bootstrap by hand) |
 | Variables | `terraform.tfvars.example` per environment; `admin_cidr` required; real `terraform.tfvars` and `backend.hcl` ignored by Git |
