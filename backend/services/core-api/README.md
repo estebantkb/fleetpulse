@@ -18,7 +18,7 @@ Business core of FleetPulse: Java 21 and Spring Boot 4.1.3. It sits behind the A
 | `/api/public/**`, `/api/osmand`, `/api/positions` | No | Public in the contract and in the gateway; each endpoint checks its own share token or IMEI (later tasks) |
 | Any other `/api/**` route | Yes | Protected by default, even before it exists |
 
-Specs: [`docs/specs/FTW-43.md`](../../../docs/specs/FTW-43.md) and [`docs/specs/FTW-56.md`](../../../docs/specs/FTW-56.md).
+Specs: [`docs/specs/FTW-43.md`](../../../docs/specs/FTW-43.md), [`docs/specs/FTW-56.md`](../../../docs/specs/FTW-56.md) and [`docs/specs/FTW-57.md`](../../../docs/specs/FTW-57.md).
 
 ## What changed with FTW-56 and why
 
@@ -163,6 +163,34 @@ curl -i -X OPTIONS $API/api/v1/vehicles \
   -H "Origin: https://evil.example" -H "Access-Control-Request-Method: GET"    # 403
 ```
 
+## Hexagonal rules (FTW-57)
+
+The layers above are checked by ArchUnit on every build (`./gradlew build`, also in the CI job
+**Backend (Gradle)** of every PR to `dev`, `test` and `main`). If a rule breaks, the build fails.
+Decision: ADR-016 and ADR-029. Diagram: Confluence *4.4 C4 Components*, section
+"Hexagonal view of the Core API".
+
+```text
+adapters.in.web ──► application.usecase ──► application.port.out (interfaces) ◄── adapters.out.*
+                           │                         │
+                           └──────────► domain ◄─────┘        adapters.config wires it with @Bean
+```
+
+| # | Rule (`architecture/HexagonalRules.java`) | Where to put new code |
+| --- | --- | --- |
+| R1 | `domain` uses no Spring, JPA, Hibernate, Jackson, MongoDB, Lettuce or AWS class | Entities and rules as plain Java records or classes |
+| R2 | `domain` does not use `application` or `adapters` | |
+| R3 | `application` uses none of the frameworks of R1 (no `@Service`, no `@Transactional`) | Create the use case with `@Bean` in `adapters.config` |
+| R4 | `application` does not use `adapters` | Call the outside through a port |
+| R5 | Every class in `application.port` is an interface | One small port per need (`VehicleCatalogPort`, `LiveStatePort`) |
+| R6 | Adapters (`in`, `out`, `security`, `config`) do not use each other | A new store (Redis, MongoDB, DynamoDB) is a new class in `adapters.out.<store>` that implements a port |
+
+Try it: add `import jakarta.persistence.Entity;` and `@Entity` to
+`domain/vehicle/VehicleSummary.java`, run the tests, and the build fails with
+`Architecture Violation ... is annotated with <jakarta.persistence.Entity>`. Undo the change.
+An unused `import` alone is not enough: Java drops it when it compiles, and ArchUnit reads the
+compiled classes.
+
 ## Tests
 
 ```bash
@@ -171,12 +199,15 @@ curl -i -X OPTIONS $API/api/v1/vehicles \
 
 | Test | Checks |
 | --- | --- |
-| `vehicle/VehicleQueryTests` | Who sees which vehicle (admin, owner, driver, other account) |
-| `vehicle/VehicleListTests` | Response shape, optional `live`, 401 without or with a bad token |
-| `security/ApiSecurityTests` | 401 with the JSON body on any `/api/**` route, 200 with a token, role mapping through the real chain |
-| `security/KeycloakRolesConverterTests` | Only the three FleetPulse roles become authorities |
-| `security/CorsTests` | Allowed origin, unknown origin, and the startup checks of `CORS_ALLOWED_ORIGINS` |
-| `security/HealthIsPublicTests` | `/actuator/health` without a token; other actuator endpoints closed |
+| `adapters/out/persistence/JdbcVehicleCatalogAdapterTests` | Who sees which vehicle (admin, owner, driver, other account) |
+| `application/usecase/ListVisibleVehiclesUseCaseTest` | The use case joins each vehicle with its live state, without Spring |
+| `adapters/in/web/VehicleListTests` | Response shape, optional `live`, 401 without or with a bad token |
+| `adapters/security/ApiSecurityTests` | 401 with the JSON body on any `/api/**` route, 200 with a token, role mapping through the real chain |
+| `adapters/security/KeycloakRolesConverterTests` | Only the three FleetPulse roles become authorities |
+| `adapters/security/CorsTests` | Allowed origin, unknown origin, and the startup checks of `CORS_ALLOWED_ORIGINS` |
+| `adapters/security/HealthIsPublicTests` | `/actuator/health` without a token; other actuator endpoints closed |
+| `architecture/HexagonalArchitectureTest` | The six hexagonal rules R1–R6 on the production classes (FTW-57) |
+| `architecture/HexagonalRulesCatchViolationsTest` | The rules really fail on broken classes (`architecture/fixture`, test sources only) |
 
 The tests replace the Keycloak decoder with a mock or use `jwt()` from `spring-security-test`,
 so they need no Keycloak, PostgreSQL (H2 in memory) or Docker.

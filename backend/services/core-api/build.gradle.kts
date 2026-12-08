@@ -13,5 +13,7 @@ dependencies {
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.security:spring-security-test")
+    // FTW-57: hexagonal layer rules (architecture/HexagonalArchitectureTest)
+    testImplementation(libs.archunit.junit5)
     testRuntimeOnly("com.h2database:h2")
 }
