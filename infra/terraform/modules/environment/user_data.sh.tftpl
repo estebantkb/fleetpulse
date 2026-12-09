@@ -65,7 +65,7 @@ if [ "$DH_TOKEN" != "$PLACEHOLDER" ]; then
   echo "$DH_TOKEN" | docker login --username "$DH_USER" --password-stdin >/dev/null
 fi
 
-# Database bootstrap, idempotent: the keycloak database, extensions and tables.
+# Database bootstrap, idempotent: the keycloak and fleetpulse_cms databases, extensions and tables.
 # Read single keys instead of sourcing the file: values such as MONGODB_URI
 # contain characters (&, ?) that the shell would interpret.
 env_value() { grep "^$1=" "$ENV_FILE" | cut -d= -f2-; }
@@ -75,6 +75,10 @@ POSTGRES_DB=$(env_value POSTGRES_DB)
 DB_HOST=$(env_value DB_HOST)
 if [ ! -f /opt/fleetpulse/.db-ready ]; then
   echo "SELECT 'CREATE DATABASE keycloak' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak')\gexec" \
+    | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
+        psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
+  # FTW-58: the headless CMS (Strapi) keeps its content in its own database.
+  echo "SELECT 'CREATE DATABASE fleetpulse_cms' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fleetpulse_cms')\gexec" \
     | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
         psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
   docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
