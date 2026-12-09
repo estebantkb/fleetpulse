@@ -87,9 +87,50 @@ if [ ! -f /opt/fleetpulse/.db-ready ]; then
   touch /opt/fleetpulse/.db-ready
 fi
 
+# Render Keycloak realm import file with resolved SSM values: Keycloak 26 does not
+# expand $${env.*} placeholders on its own during --import-realm.
+PUBLIC_HOSTNAME=$(env_value PUBLIC_HOSTNAME)
+KEYCLOAK_BACKEND_SECRET=$(env_value KEYCLOAK_BACKEND_SECRET)
+KEYCLOAK_ADMIN_PASSWORD=$(env_value KEYCLOAK_ADMIN_PASSWORD)
+mkdir -p /opt/fleetpulse/keycloak
+PUBLIC_HOSTNAME="$PUBLIC_HOSTNAME" KEYCLOAK_BACKEND_SECRET="$KEYCLOAK_BACKEND_SECRET" \
+  python3 - "$REPO/infra/keycloak/realm-fleetpulse.json" "/opt/fleetpulse/keycloak/realm-fleetpulse.json" <<'PY'
+import json, os, sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    raw = fh.read()
+raw = raw.replace("$${env.PUBLIC_HOSTNAME:localhost}", os.environ["PUBLIC_HOSTNAME"])
+raw = raw.replace("$${env.KEYCLOAK_BACKEND_SECRET}", os.environ["KEYCLOAK_BACKEND_SECRET"])
+json.loads(raw)
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    fh.write(raw)
+PY
+chmod 600 /opt/fleetpulse/keycloak/realm-fleetpulse.json
+
 COMPOSE="docker compose --env-file $ENV_FILE -f $REPO/infra/compose.$FP_ENV.yaml -f $REPO/infra/compose.aws.yaml"
 $COMPOSE pull --quiet
 $COMPOSE up -d --remove-orphans
+
+# Reconcile Keycloak clients once in case RDS already held an older realm import
+# (--import-realm skips realms that already exist in PostgreSQL).
+if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
+  KC_CONTAINER=$($COMPOSE ps -q keycloak)
+  if [ -n "$KC_CONTAINER" ]; then
+    KCADM="docker exec $KC_CONTAINER /opt/keycloak/bin/kcadm.sh"
+    $KCADM config credentials --server http://localhost:8080/auth --realm master --user admin --password "$KEYCLOAK_ADMIN_PASSWORD"
+    WEB_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-web --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    BE_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-backend --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    APP_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-app --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    $KCADM update "clients/$WEB_ID" -r fleetpulse \
+      -s "redirectUris=[\"http://localhost:5173/app/callback\",\"https://$PUBLIC_HOSTNAME/app/callback\",\"https://$PUBLIC_HOSTNAME/app/*\"]" \
+      -s "webOrigins=[\"http://localhost:5173\",\"https://$PUBLIC_HOSTNAME\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=\"http://localhost:5173/*##https://$PUBLIC_HOSTNAME/*\""
+    $KCADM update "clients/$BE_ID" -r fleetpulse -s "secret=$KEYCLOAK_BACKEND_SECRET"
+    $KCADM update "clients/$APP_ID" -r fleetpulse \
+      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
+    touch /opt/fleetpulse/.keycloak-clients-synced
+  fi
+fi
+
 docker image prune -f >/dev/null
 echo "fleetpulse-sync: done $(date -Is) at $(git rev-parse --short HEAD)"
 SYNC
