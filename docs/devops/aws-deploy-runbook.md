@@ -259,8 +259,9 @@ Rules:
 
 - Never commit a key, public or private, to the repository. `authorized_keys` lives on the host only.
 - One key pair per person; no shared keys, so access can be revoked individually (delete that line).
-- The GitHub Actions deploy key is a **separate** key pair: private value in the
-  `SSH_KEY` secret, public line in the same `authorized_keys` (see `docs/devops/ci-cd.md`).
+- There is no CI deploy key: `deploy.yml` only pushes images to Docker Hub and the
+  replicas pull them with `fleetpulse-sync` (FTW-48), so CI never opens an SSH
+  session. SSH is for humans only (see `docs/devops/ci-cd.md`).
 - Removing a member: delete their line, then `ssh-keygen -R <host>` on their machine.
 
 ---
@@ -397,9 +398,10 @@ docker compose --env-file infra/.env -f infra/compose.prod.yaml up -d --remove-o
   yet (the front-end apps and `cms` depend on FTW-47), `pull` fails for it: either
   publish the images first or start only the services that exist, for example
   `docker compose ... up -d postgres mongodb redis keycloak core-api api-gateway gps-gateway caddy`.
-- The CI pipeline runs the same two commands over SSH on every push to `test` /
-  `main` (`.github/workflows/deploy.yml`); this manual path is for the first
-  deploy and for recovery.
+- The CI pipeline does **not** run these commands (FTW-48): `deploy.yml` only
+  publishes the images and each replica's `fleetpulse-sync` timer repeats the
+  `fetch` / `pull` / `up -d` sequence from `test` (QA) or `main` (prod) every 5
+  minutes. This manual path is for debugging and recovery.
 - Check progress with `docker compose -f infra/compose.<env>.yaml ps` and
   `docker compose -f infra/compose.<env>.yaml logs -f caddy api-gateway core-api`.
 
@@ -411,15 +413,19 @@ The root `VERSION` file is the single source of the release version, in
 
 | Push to | Image tags published |
 | --- | --- |
-| `test` (QA) | `:<sha>`, `:qa` |
-| `main` (PROD) | `:<sha>`, `:prod`, `:<MAJOR.MINOR.PATCH>` |
+| `test` (QA) | `<svc>-<sha>`, `<svc>-qa` |
+| `main` (PROD) | `<svc>-<sha>`, `<svc>-prod`, `<svc>-<MAJOR.MINOR.PATCH>` |
+
+`<svc>` is the backend service name (`core-api`, ...) in
+`<user>/fleetpulsebackend`, or `fleet-app` in `<user>/fleetpulsefrontend`. Every
+image with a Dockerfile gets them, so the fleet app follows the same scheme.
 
 Rules:
 
 - Bump `VERSION` in the PR that goes from `test` to `main`: **MAJOR** for a
   breaking change to a public API or the data model, **MINOR** for a new
   backwards-compatible feature, **PATCH** for a fix only.
-- A release tag is immutable. If `<user>/fleetpulse-<svc>:<version>` already
+- A release tag is immutable. If `<user>/<repo>:<svc>-<version>` already
   exists, the PROD deploy fails with "Bump VERSION"; it never overwrites it.
 - After the PROD deploy succeeds, tag the merge commit so the code and the
   images share the version:

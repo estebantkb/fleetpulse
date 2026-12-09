@@ -37,7 +37,7 @@ variable "dockerhub_username" {
 }
 
 variable "images" {
-  description = "Moving tags pushed by .github/workflows/deploy.yml on every push to test. Backend images go to bnsampedro/fleetpulsebackend; fleet-app is not built by CI yet and is pushed by hand to bnsampedro/fleetpulsefrontend."
+  description = "Moving tags pushed by .github/workflows/deploy.yml on every push to test. Backend images go to bnsampedro/fleetpulsebackend and the fleet app to bnsampedro/fleetpulsefrontend."
   type        = map(string)
   default = {
     CORE_API_IMAGE    = "docker.io/bnsampedro/fleetpulsebackend:core-api-qa"
