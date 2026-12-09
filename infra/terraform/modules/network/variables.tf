@@ -24,3 +24,9 @@ variable "az_count" {
     error_message = "az_count must be 2 or 3."
   }
 }
+
+variable "cloudflare_only" {
+  description = "Restrict ALB HTTP/HTTPS ingress to Cloudflare IPv4/IPv6 ranges instead of 0.0.0.0/0."
+  type        = bool
+  default     = true
+}
