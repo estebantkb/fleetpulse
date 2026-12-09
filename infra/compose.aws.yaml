@@ -100,6 +100,9 @@ services:
   cms:
     environment:
       DATABASE_HOST: "${DB_HOST:?Define DB_HOST}"
+      # RDS forces TLS (FTW-58).
+      DATABASE_SSL: "true"
+    # Uploads stay on each replica; keep images in the seed or move uploads to S3 later.
     depends_on: !reset {}
 
   caddy:
