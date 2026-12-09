@@ -1,4 +1,5 @@
 # Keep the build context small: only what Gradle needs to produce the jars.
+# Front-end Dockerfiles use their own Dockerfile.dockerignore override.
 .git
 .husky
 **/build/
