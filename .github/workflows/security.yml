@@ -106,7 +106,9 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           if [ -z "$NVD_API_KEY" ]; then unset NVD_API_KEY; fi
-          ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace
+          # The NVD update keeps whole 2000-CVE pages in memory; Gradle's default 512 MiB heap
+          # runs out (OutOfMemoryError). The runner has 16 GB, so give this one build 4 GB.
+          ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m"
 
       # upload-sarif needs one file per service name; the Gradle task writes the
       # same file name in every module.
