@@ -1,4 +1,5 @@
 import { Button, StatusBadge } from "@fleetpulse/ui";
+import truckIcon from "../../assets/truck.svg";
 import type { VehicleListState } from "./useVehicleList";
 import type { VehicleRow } from "./vehicleRow";
 
@@ -16,7 +17,17 @@ const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last posit
 // View: only draws the state it receives from useVehicleList.
 export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: VehicleListViewProps) {
   if (state === "loading") {
-    return <p className="fp-state" role="status">Loading vehicles…</p>;
+    // Skeleton rows instead of a spinner, as in the Figma loading state.
+    return (
+      <div className="fp-skeleton" aria-busy="true">
+        <p className="fp-sr-only" role="status">
+          Loading vehicles…
+        </p>
+        {[0, 1, 2, 3].map((index) => (
+          <span key={index} className="fp-skeleton__row" />
+        ))}
+      </div>
+    );
   }
   if (state === "unauthorized") {
     return (
@@ -39,7 +50,17 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
     );
   }
   if (state === "empty") {
-    return <p className="fp-state" role="status">No vehicles yet.</p>;
+    return (
+      <div className="fp-state">
+        <span className="fp-state__icon" aria-hidden="true">
+          <span className="fp-icon" style={{ maskImage: `url("${truckIcon}")` }} />
+        </span>
+        <p className="fp-state__title" role="status">
+          No vehicles yet.
+        </p>
+        <p>Your vehicles appear here and on the map as soon as their GPS sends a position.</p>
+      </div>
+    );
   }
 
   if (variant === "cards") {

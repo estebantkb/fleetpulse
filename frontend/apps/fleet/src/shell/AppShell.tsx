@@ -30,10 +30,7 @@ export function AppShell({ page, onNavigate, userName, onSignOut, children }: Ap
   return (
     <div className="fp-shell">
       <nav className="fp-sidebar" aria-label="Main">
-        <span className="fp-sidebar__brand">
-          <img className="fp-sidebar__logo" src={logo} alt="" width={32} height={32} />
-          FleetPulse
-        </span>
+        <Brand />
         <ul className="fp-sidebar__nav">
           {PAGES.map(({ id, label, icon }) => (
             <li key={id}>
@@ -44,24 +41,35 @@ export function AppShell({ page, onNavigate, userName, onSignOut, children }: Ap
                 onClick={() => onNavigate(id)}
               >
                 {/* The Figma icon is a mask, so it takes the text color of the item. */}
-                <span className="fp-nav-item__icon" style={{ maskImage: `url("${icon}")` }} aria-hidden="true" />
+                <span className="fp-icon" style={{ maskImage: `url("${icon}")` }} aria-hidden="true" />
                 {label}
               </button>
             </li>
           ))}
         </ul>
         <div className="fp-sidebar__user">
-          <span className="fp-avatar" aria-hidden="true">
-            {initials}
+          <span className="fp-sidebar__who">
+            <span className="fp-avatar" aria-hidden="true">
+              {initials}
+            </span>
+            {userName}
           </span>
-          <span className="fp-sidebar__name">{userName}</span>
-          <button type="button" className="fp-nav-item fp-sidebar__logout" onClick={onSignOut}>
+          <button type="button" className="fp-nav-item" onClick={onSignOut}>
             Logout
           </button>
         </div>
       </nav>
       <main className="fp-main">{children}</main>
     </div>
+  );
+}
+
+export function Brand() {
+  return (
+    <span className="fp-brand">
+      <img className="fp-brand__logo" src={logo} alt="" width={32} height={32} />
+      FleetPulse
+    </span>
   );
 }
 

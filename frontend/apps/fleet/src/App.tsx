@@ -65,7 +65,11 @@ export function App() {
   const [page, setPage] = useState<Page>("map");
 
   if (session.status === "loading") {
-    return <p role="status">Loading…</p>;
+    return (
+      <p className="fp-splash" role="status">
+        Loading…
+      </p>
+    );
   }
   if (session.status !== "signedIn" || session.accessToken === null) {
     return <LoginView onSignIn={session.signIn} error={session.error} />;
