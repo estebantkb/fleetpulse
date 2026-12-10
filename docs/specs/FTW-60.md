@@ -25,8 +25,9 @@ holds their connection.
 What exists today:
 
 - `core-api`: REST vehicle list with Keycloak JWT (FTW-43, FTW-56). No WebSocket code.
-- `api-gateway`: route `ws` (`/ws/**` to core-api) with its own rate limit. `/ws` is not in the
-  public paths, so a browser handshake without an `Authorization` header is rejected there.
+- `api-gateway`: route `ws` (`/ws/**` to core-api) with its own rate limit. `/ws` was not in the
+  public paths, so a browser handshake without an `Authorization` header was rejected there;
+  this task adds it.
 - The FTW-18 spike (`docs/spikes/ftw-18`) proved STOMP on `/ws` with `/topic/vehicle.1.position`.
 - Nobody publishes on the Redis channels yet: FTW-59 has no pull request and FTW-130
   (OsmAnd ingestion) has no owner.
@@ -151,8 +152,8 @@ producer (FTW-59) exists.
 
 ## 8. Risks and open points
 
-- The gateway rejects `/ws` today: add `/ws/**` to `fleetpulse.gateway.security.public-paths`.
-  That file belongs to the gateway owner (Bruno): agree who changes it.
+- The gateway rejected `/ws`: this task adds `/ws` and `/ws/**` to
+  `fleetpulse.gateway.security.public-paths`. The token is still checked by core-api on CONNECT.
 - No producer yet: until FTW-59 and FTW-130 are done the Definition of done (phone to app in
   under one second) cannot be shown in QA.
 - Customer page subscriptions wait for the link token task.
