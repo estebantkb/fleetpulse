@@ -30,6 +30,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
 | [`FTW-57.md`](FTW-57.md) | Hexagonal structure of the backend and ArchUnit rules |
 | [`FTW-58.md`](FTW-58.md) | Strapi CMS content models for the landing page (QA and PROD separate) |
+| [`FTW-63.md`](FTW-63.md) | Sentry in the Spring services and the fleet app, alerts per environment |
 | [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
 

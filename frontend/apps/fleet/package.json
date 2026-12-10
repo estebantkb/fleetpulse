@@ -23,6 +23,7 @@
   "dependencies": {
     "@fleetpulse/contracts": "workspace:*",
     "@fleetpulse/ui": "workspace:*",
+    "@sentry/react": "^10.78.0",
     "@tanstack/react-query": "^5.90.0",
     "oidc-client-ts": "^3.5.0",
     "react": "^18.3.1",
