@@ -92,6 +92,11 @@ class ApiGatewayApplicationTests {
                     out.write(body);
                 }
             });
+            // FTW-60: WebSocket handshake path of core-api.
+            stub.createContext("/ws", exchange -> {
+                exchange.sendResponseHeaders(200, -1);
+                exchange.close();
+            });
             stub.start();
         }
         registry.add("CORE_API_URI", () -> "http://127.0.0.1:" + stub.getAddress().getPort());
@@ -226,6 +231,14 @@ class ApiGatewayApplicationTests {
             .expectBody(String.class).isEqualTo(BODY_OK);
     }
 
+    @Test
+    void webSocketHandshakeDoesNotRequireToken() {
+        // FTW-60: core-api checks the token on the STOMP CONNECT, not on the handshake.
+        client.get().uri("/ws")
+            .exchange()
+            .expectStatus().isOk();
+    }
+
     // ------------------------------------------------------- X-Request-Id
 
     @Test
@@ -285,7 +298,26 @@ class ApiGatewayApplicationTests {
             .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
             .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
             .expectHeader().exists(SecurityHeadersWebFilter.CSP)
-            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE);
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE)
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.REFERRER, "strict-origin-when-cross-origin")
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.PERMISSIONS, SecurityHeadersWebFilter.PERMISSIONS_VALUE);
+    }
+
+    /** Also the responses that never reach the backend (FTW-101). */
+    @Test
+    void securityHeadersArePresentOnUnauthorizedResponses() {
+        client.get().uri("/api/vehicles")
+            .exchange()
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
+            .expectHeader().exists(SecurityHeadersWebFilter.CSP)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE)
+            .expectHeader().exists(SecurityHeadersWebFilter.REFERRER)
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.PERMISSIONS, SecurityHeadersWebFilter.PERMISSIONS_VALUE);
     }
 
     // ----------------------------------------------------------- configs

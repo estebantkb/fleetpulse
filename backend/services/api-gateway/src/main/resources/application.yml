@@ -119,6 +119,10 @@ fleetpulse:
         - /api/osmand
         - /api/osmand/**
         - /api/positions
+        # FTW-60: a browser cannot send Authorization in the WebSocket handshake;
+        # core-api checks the Keycloak token on the STOMP CONNECT frame instead.
+        - /ws
+        - /ws/**
   ratelimit:
     # Fixed window in seconds; the key is ratelimit:{scope}:{key}:{bucket}.
     window-seconds: 60

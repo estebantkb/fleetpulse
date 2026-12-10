@@ -12,6 +12,8 @@ describe("resolveConfig", () => {
       keycloakUrl: `${ORIGIN}/auth`,
       keycloakRealm: "fleetpulse",
       keycloakClientId: "fleetpulse-web",
+      sentryDsn: "",
+      sentryEnvironment: "local",
     });
   });
 

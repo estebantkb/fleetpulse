@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.sonarqube)
+    alias(libs.plugins.dependencycheck) apply false
 }
 
 // Frontend sources and coverage for SonarCloud (FTW-131).
@@ -48,5 +49,41 @@ sonar {
             "sonar.javascript.lcov.reportPaths",
             (frontendApps + frontendLibs).joinToString(",") { "$it/coverage/lcov.info" },
         )
+    }
+}
+
+// OWASP Dependency-Check (FTW-101, OWASP A06) for every backend service.
+//
+// Applied to any subproject with the Java plugin, so a new backend/services/*
+// module is scanned without editing this file. The NVD API key is optional but
+// recommended: without it the first update takes much longer because NVD
+// throttles the requests. The data directory lives in the root build so the
+// security workflow caches one copy of the NVD database.
+subprojects {
+    pluginManager.withPlugin("java") {
+        val nvdApiKey = providers.environmentVariable("NVD_API_KEY").orNull
+            ?.takeIf { it.isNotBlank() }
+
+        apply(plugin = "org.owasp.dependencycheck")
+        configure<org.owasp.dependencycheck.gradle.extension.DependencyCheckExtension> {
+            formats = listOf("HTML", "SARIF")
+            // Start at 9.0 (critical only): the reports stay visible in code scanning
+            // and the build fails only on a critical advisory. Lower it once the
+            // current backlog is clean (see docs/specs/FTW-101.md).
+            failBuildOnCVSS = 9.0f
+            suppressionFile = rootProject.file("gradle/dependency-check-suppressions.xml").absolutePath
+            data.directory = rootProject.layout.buildDirectory
+                .dir("dependency-check-data")
+                .get()
+                .asFile
+                .absolutePath
+            if (nvdApiKey != null) {
+                nvd.apiKey = nvdApiKey
+            }
+            // Without a key NVD throttles the download and often answers 503. Then an update
+            // error only logs a warning and the scan uses the cached data; with a key (the CI
+            // secret NVD_API_KEY) an update error still fails the build.
+            failOnError = nvdApiKey != null
+        }
     }
 }

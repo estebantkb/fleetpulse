@@ -11,6 +11,7 @@ Workflows (all actions pinned to a full commit SHA):
 | `.github/workflows/ci.yml` | every PR to `dev`, `test`, `main` and every push to `main` | `Frontend (pnpm / turbo)` (lint, typecheck, build, Vitest `lcov` coverage) and `Backend (Gradle)` (`./gradlew build jacocoTestReport`) in parallel, followed by `Quality analysis` (SonarCloud scan reusing those artifacts; see [sonarqube.md](sonarqube.md)) |
 | `.github/workflows/commitlint.yml` | every PR to `dev`, `test`, `main` | validates Conventional Commits + Jira key (`Commit messages`) |
 | `.github/workflows/deploy.yml` | push to `test` (QA) and push to `main` (production) | discover every `Dockerfile` (backend services and front-end apps) → build/push images to Docker Hub. Publishing the moving tags **is** the deploy: the replicas' `fleetpulse-sync` timer pulls the branch and the images (no SSH) |
+| `.github/workflows/security.yml` | PRs to `dev`, `test`, `main` (docs-only diffs skipped), weekly schedule, manual dispatch and a successful `Deploy` on `test` | `Dependency-Check` (HTML + SARIF to code scanning), `pnpm audit` (report only) and `ZAP baseline (QA)` (non-blocking). Not a required check yet (FTW-101) |
 
 ## 1. Secrets to create
 
@@ -21,6 +22,7 @@ Repo → Settings → Secrets and variables → Actions → **New repository sec
 | `DOCKERHUB_USERNAME` | Docker Hub user/namespace | `deploy.yml` (image tags + login) |
 | `DOCKERHUB_TOKEN` | Docker Hub **access token** (not the password) | `deploy.yml` (login) |
 | `SONAR_TOKEN` | SonarCloud analysis token (see [sonarqube.md](sonarqube.md)) | `ci.yml` (`Quality analysis`) |
+| `NVD_API_KEY` | NVD API key ([request one](https://nvd.nist.gov/developers/request-an-api-key)) | `security.yml` (`Dependency-Check`). Optional but recommended: without it the NVD update is slow and may be throttled |
 
 There is no host or SSH secret any more (FTW-48): CI only pushes images, and the
 replicas pull them by themselves. The pipeline never opens an SSH session; see
@@ -28,6 +30,29 @@ the [AWS deploy runbook](aws-deploy-runbook.md) for access and troubleshooting.
 
 > No secret value belongs in the repo: only placeholder names in
 > `infra/.env.example`. Nothing here is ever printed by the workflows.
+
+### Security scans (FTW-101)
+
+Repo → Settings → Secrets and variables → Actions → **Variables** tab:
+
+| Variable | Value | Used by |
+| --- | --- | --- |
+| `QA_BASE_URL` | Public QA URL, for example `https://qa.example.com` | `security.yml` (`ZAP baseline (QA)`) |
+
+`security.yml` does not block a merge: none of its jobs is in the required
+status checks of the rulesets.
+
+| Job | Blocks? | Where to look |
+| --- | --- | --- |
+| `Dependency-Check` | Only on CVSS >= 9 (`failBuildOnCVSS` in `build.gradle.kts`) | Gradle log, `dependency-check-reports` artifact and **Security → Code scanning** (SARIF) |
+| `pnpm audit` | No (`continue-on-error`, report only) | Job log and the `pnpm-audit` artifact (`pnpm-audit.json`) |
+| `ZAP baseline (QA)` | No (`fail_action: false`) | `zap-baseline-report` artifact (HTML + JSON) |
+
+The ZAP baseline runs on demand (`workflow_dispatch`) and after a successful
+`Deploy` on `test`. It needs the workflow file on the default branch, so the
+`Deploy` trigger starts working after the merge. False positives are tuned in
+`.zap/rules.tsv` (rule id, `IGNORE`/`WARN`/`FAIL`, reason); the thresholds and
+how to read the reports are in [`docs/specs/FTW-101.md`](../specs/FTW-101.md).
 
 ## 2. Environments to create
 
