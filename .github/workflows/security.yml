@@ -110,30 +110,35 @@ jobs:
           # runs out (OutOfMemoryError). The runner has 16 GB, so give this one build 4 GB.
           ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m"
 
-      # upload-sarif needs one file per service name; the Gradle task writes the
-      # same file name in every module.
-      - name: Collect SARIF reports
+      # Code scanning accepts one SARIF run per category, and every service writes its own
+      # run. Merge them into one run: all results, rules without duplicates.
+      - name: Merge SARIF reports
         if: always()
         run: |
           mkdir -p sarif
-          for report in backend/services/*/build/reports/dependency-check/dependency-check-report.sarif; do
-            [ -f "$report" ] || continue
-            # backend/services/<service>/build/reports/dependency-check/<file>
-            service=$(echo "$report" | cut -d/ -f3)
-            cp "$report" "sarif/${service}.sarif"
-          done
-          ls -la sarif
+          reports=(backend/services/*/build/reports/dependency-check/dependency-check-report.sarif)
+          [ -f "${reports[0]}" ] || { echo "No SARIF report found"; exit 0; }
+          jq -s '{
+            "$schema": .[0]["$schema"],
+            version: .[0].version,
+            runs: [{
+              tool: {driver: (.[0].runs[0].tool.driver
+                + {rules: ([.[].runs[0].tool.driver.rules[]?] | unique_by(.id))})},
+              results: [.[].runs[0].results[]?]
+            }]
+          }' "${reports[@]}" > sarif/dependency-check.sarif
+          jq '.runs[0].results | length' sarif/dependency-check.sarif
 
       # Fork PRs have a read-only token, so the upload is limited to same-repo
       # branches (where security-events: write is available).
       - name: Upload SARIF to code scanning
         if: |
           always() &&
-          hashFiles('sarif/*.sarif') != '' &&
+          hashFiles('sarif/dependency-check.sarif') != '' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          sarif_file: sarif
+          sarif_file: sarif/dependency-check.sarif
           category: dependency-check
 
       - name: Upload HTML reports
