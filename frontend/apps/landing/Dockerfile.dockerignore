@@ -1,5 +1,5 @@
 # Per-Dockerfile ignore for frontend/apps/landing/Dockerfile (overrides root .dockerignore).
-# Keeps only root workspace files and frontend/apps/landing/.
+# Keeps only root workspace files, frontend/packages/ui/ (shared tokens, FTW-54) and frontend/apps/landing/.
 *
 !package.json
 !pnpm-lock.yaml
@@ -7,6 +7,10 @@
 !turbo.json
 !frontend
 frontend/*
+!frontend/packages
+frontend/packages/*
+!frontend/packages/ui
+!frontend/packages/ui/**
 !frontend/apps
 frontend/apps/*
 !frontend/apps/landing

@@ -10,6 +10,7 @@ WORKDIR /workspace
 RUN corepack enable
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
+COPY frontend/packages/ui ./frontend/packages/ui
 COPY frontend/apps/landing ./frontend/apps/landing
 
 RUN pnpm install --frozen-lockfile --filter @fleetpulse/landing... \
