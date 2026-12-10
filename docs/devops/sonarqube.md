@@ -18,8 +18,14 @@ Both languages are analyzed in the same scan without duplicating test runs:
 
 | Event | Branches |
 | --- | --- |
-| `push` | `dev`, `test`, `main` |
+| `push` | `main` |
 | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | `dev`, `test`, `main` |
+
+> **Why `push` runs only on `main`:** SonarQube Cloud's **Free Plan** allows Pull Request analysis and decoration against
+> any target branch (`dev`, `test`, `main`), but restricts branch (`push`) analysis to the project's `main` branch
+> (`Organization is not allowed to access data from non main branches`). Running `push` only on `main` avoids that Free
+> Plan `403` error and saves post-merge GitHub Actions minutes on `dev` and `test` (whose code was already validated on
+> the pull request).
 
 To save GitHub Actions minutes while keeping required checks green:
 
@@ -30,8 +36,8 @@ To save GitHub Actions minutes while keeping required checks green:
      `ready_for_review` and runs `Quality analysis`.
    - **Pull requests with code changes**: runs only the affected language job(s) (`Frontend` and/or `Backend`), then
      runs `Quality analysis`.
-   - **Pushes to `dev`, `test` or `main` with code changes**: runs both `Frontend` and `Backend` so the long-lived
-     branch baseline in SonarCloud always retains full Java + TypeScript coverage.
+   - **Pushes to `main` with code changes**: runs both `Frontend` and `Backend` so the `main` branch baseline in
+     SonarCloud always retains full Java + TypeScript coverage.
 2. **`Frontend (pnpm / turbo)`** runs `lint`, `typecheck`, `build` and `pnpm turbo run test -- --coverage` once (with
    `.turbo/cache` restoring `coverage/lcov.info` for untouched packages) and uploads `frontend-coverage` (1-day
    retention).
@@ -56,11 +62,9 @@ merge button; `main` only receives pull requests from `test`, which are already 
    `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`).
 2. **Automatic Analysis is off** (**Project > Administration > Analysis Method**). Automatic Analysis does not import
    JaCoCo or Vitest `lcov` coverage and rejects CI-based scans if left enabled.
-3. **Long-lived branches** (**Project > Administration > Branches and Pull Requests**): set the pattern to
-   `(main|test|dev)` **before** pushing to a new long-lived branch so all three branches keep their own baseline.
-   SonarCloud does not convert an existing short-lived branch into a long-lived one retroactively: if `test` or `dev`
-   was previously created as `SHORT`, delete that branch entry in SonarCloud after setting `(main|test|dev)` and re-run
-   CI on the branch.
+3. **Branch analysis on Free Plan**: `main` is the single analyzed branch on the SonarQube Cloud Free Plan; pull
+   requests to `dev`, `test` and `main` are analyzed as pull requests and compared against `main`. (Tracking `dev` and
+   `test` as separate long-lived branches in SonarCloud requires a paid Team plan.)
 4. A token is generated in **My Account > Security** and stored as `SONAR_TOKEN` in GitHub.
 
 ### Quality Gate
@@ -148,5 +152,5 @@ and the JaCoCo XML files, otherwise SonarCloud reports zero coverage for that la
 - **"You are not authorized to run analysis"**: Automatic Analysis is still enabled in SonarCloud.
 - **TypeScript coverage is 0%**: `coverage/lcov.info` is missing for a package, meaning its `test` script was not run
   with `--coverage` or `@vitest/coverage-v8` is not installed in that package.
-- **`dev` or `test` shows as a short-lived branch**: set the long-lived branch pattern `(main|test|dev)` in SonarCloud,
-  delete the existing `SHORT` branch entry in SonarCloud, and re-run CI on that branch.
+- **"Organization is not allowed to access data from non main branches"**: SonarQube Cloud Free Plan only allows branch
+  (`push`) scans on `main`; keep `push` restricted to `[main]` unless the organization is upgraded to the Team plan.
