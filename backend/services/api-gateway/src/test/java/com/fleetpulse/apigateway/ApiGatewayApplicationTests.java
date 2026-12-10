@@ -263,7 +263,26 @@ class ApiGatewayApplicationTests {
             .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
             .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
             .expectHeader().exists(SecurityHeadersWebFilter.CSP)
-            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE);
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE)
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.REFERRER, "strict-origin-when-cross-origin")
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.PERMISSIONS, SecurityHeadersWebFilter.PERMISSIONS_VALUE);
+    }
+
+    /** Also the responses that never reach the backend (FTW-101). */
+    @Test
+    void securityHeadersArePresentOnUnauthorizedResponses() {
+        client.get().uri("/api/vehicles")
+            .exchange()
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
+            .expectHeader().exists(SecurityHeadersWebFilter.CSP)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.HSTS, SecurityHeadersWebFilter.HSTS_VALUE)
+            .expectHeader().exists(SecurityHeadersWebFilter.REFERRER)
+            .expectHeader().valueEquals(
+                SecurityHeadersWebFilter.PERMISSIONS, SecurityHeadersWebFilter.PERMISSIONS_VALUE);
     }
 
     // ----------------------------------------------------------- configs

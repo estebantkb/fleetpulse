@@ -33,6 +33,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-63.md`](FTW-63.md) | Sentry in the Spring services and the fleet app, alerts per environment |
 | [`FTW-78.md`](FTW-78.md) | Fleet assistant with Spring AI (POST /assistant/ask, OpenAI-compatible model) |
 | [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
+| [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, ZAP baseline and security headers |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
 
 ## How to use it

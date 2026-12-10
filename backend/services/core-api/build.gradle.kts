@@ -2,6 +2,11 @@ plugins {
     id("fleetpulse.spring-service")
 }
 
+// Spring Boot 4.1.3 manages the MongoDB driver at 5.8.1, which has CVE-2026-129932 (CVSS 9.1,
+// DNS seedlist check bypass) and six lower ones, all fixed by 5.15.0 (FTW-101, Dependency-Check).
+// Remove this override once the Boot BOM ships a MongoDB driver >= 5.15.0.
+extra["mongodb.version"] = "5.15.0"
+
 dependencies {
     implementation(project(":backend:libs:web-security"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
