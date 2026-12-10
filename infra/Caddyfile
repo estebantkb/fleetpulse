@@ -12,6 +12,7 @@
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/* and /ws/*                     -> API Gateway (includes SSE/WebSocket)
+#   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
 {
@@ -28,6 +29,10 @@
 	@health path /healthz
 	handle @health {
 		respond "ok" 200
+	}
+
+	handle /actuator/health {
+		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
 	@keycloak path /auth/realms/* /auth/resources/*
