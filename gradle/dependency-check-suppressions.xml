@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions (FTW-101).
+
+  Add one <suppress> per false positive or accepted risk, with a <notes> that
+  says why and who accepted it. The file is shared by every backend service
+  (see build.gradle.kts). Docs: docs/specs/FTW-101.md.
+
+  The schema is the one of Dependency-Check 13.x; every rule needs an
+  <until> date (or none to keep it forever).
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Example (keep commented until it is needed):
+
+    <suppress>
+        <notes><![CDATA[False positive: CVE-2024-00000 matches a test-only artifact. Accepted by Bruno on 2026-12-10.]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.example/example\.jar@.*$</packageUrl>
+        <cve>CVE-2024-00000</cve>
+    </suppress>
+    -->
+</suppressions>
