@@ -29,4 +29,9 @@ public enum Plan {
     public boolean allowsAnotherVehicle(int vehicleCount) {
         return maxVehicles.isEmpty() || vehicleCount < maxVehicles.getAsInt();
     }
+
+    /** Fleet and Business need a Coban as the main device; Personal may use any (US-03 #4). */
+    public boolean acceptsMainDevice(String deviceType) {
+        return this == PERSONAL || "COBAN".equals(deviceType);
+    }
 }
