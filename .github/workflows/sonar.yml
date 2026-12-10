@@ -1,10 +1,15 @@
 name: SonarQube Analysis
 
+# Runs on every push and pull request to the long-lived branches (dev, test, main)
+# so each branch has its own SonarCloud baseline and every PR to dev is decorated.
+# The job always analyzes: it is the required "Quality analysis" check of the rulesets.
+# All actions are pinned to a full commit SHA. Dependabot keeps them fresh.
+
 on:
   push:
-    branches: [main]
+    branches: [dev, test, main]
   pull_request:
-    branches: [test, main]
+    branches: [dev, test, main]
     types: [opened, synchronize, reopened]
 
 concurrency:
@@ -24,19 +29,26 @@ jobs:
         with:
           fetch-depth: 0 # Full history so Sonar can compute blame and new code
 
-      - name: Check if backend changed
-        id: changes
-        if: github.event_name == 'pull_request'
-        run: |
-          if git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" | grep -Eq '^(backend/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|VERSION$|\.github/workflows/sonar\.yml$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No backend or Gradle changes detected; skipping SonarQube analysis."
-          fi
+      # Frontend coverage (FTW-131): every package writes coverage/lcov.info,
+      # imported by SonarCloud through sonar.javascript.lcov.reportPaths.
+      # pnpm must be installed before setup-node so it can hash the lockfile.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.1.0
+        # Version comes from "packageManager" in package.json.
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run frontend tests with coverage
+        run: pnpm turbo run test -- --coverage
 
       - name: Set up JDK 21
-        if: github.event_name != 'pull_request' || steps.changes.outputs.run == 'true'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.1.0
         with:
           java-version: '21'
@@ -44,18 +56,16 @@ jobs:
           cache: gradle
 
       - name: Cache Gradle wrapper and dependencies
-        if: github.event_name != 'pull_request' || steps.changes.outputs.run == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
 
       - name: Validate SonarQube secrets
-        if: github.event_name != 'pull_request' || steps.changes.outputs.run == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
@@ -66,7 +76,6 @@ jobs:
           fi
 
       - name: Build and analyze with SonarQube
-        if: github.event_name != 'pull_request' || steps.changes.outputs.run == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
