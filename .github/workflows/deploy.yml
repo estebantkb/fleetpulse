@@ -172,8 +172,8 @@ jobs:
           fi
           svc_dir=$(dirname "$DOCKERFILE")
           case "$svc_dir" in
-            frontend/*) watch_paths=("frontend" "contracts" ".github/workflows/deploy.yml") ;;
-            *)          watch_paths=("$svc_dir" "contracts" ".github/workflows/deploy.yml") ;;
+            frontend/*) watch_paths=("frontend" "contracts" "package.json" "pnpm-lock.yaml" "pnpm-workspace.yaml" "turbo.json" ".github/workflows/deploy.yml") ;;
+            *)          watch_paths=("$svc_dir" "backend/libs" "contracts" "build-logic" "gradle" "settings.gradle.kts" "build.gradle.kts" ".github/workflows/deploy.yml") ;;
           esac
           if git diff --quiet "$BEFORE" "$SHA" -- "${watch_paths[@]}"; then
             echo "No changes in ${watch_paths[*]}; skipping build so running container stays untouched."
