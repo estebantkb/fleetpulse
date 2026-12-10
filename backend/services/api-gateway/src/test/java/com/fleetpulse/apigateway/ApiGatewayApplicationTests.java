@@ -87,6 +87,11 @@ class ApiGatewayApplicationTests {
                     out.write(body);
                 }
             });
+            // FTW-60: WebSocket handshake path of core-api.
+            stub.createContext("/ws", exchange -> {
+                exchange.sendResponseHeaders(200, -1);
+                exchange.close();
+            });
             stub.start();
         }
         registry.add("CORE_API_URI", () -> "http://127.0.0.1:" + stub.getAddress().getPort());
@@ -189,6 +194,14 @@ class ApiGatewayApplicationTests {
             .exchange()
             .expectStatus().isOk()
             .expectBody(String.class).isEqualTo(BODY_OK);
+    }
+
+    @Test
+    void webSocketHandshakeDoesNotRequireToken() {
+        // FTW-60: core-api checks the token on the STOMP CONNECT, not on the handshake.
+        client.get().uri("/ws")
+            .exchange()
+            .expectStatus().isOk();
     }
 
     // ------------------------------------------------------- X-Request-Id
