@@ -12,7 +12,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,8 +29,12 @@ import org.springframework.context.annotation.Configuration;
 class AssistantConfiguration {
 
     @Bean
-    @ConditionalOnProperty(prefix = "assistant.llm", name = "provider", havingValue = "openai")
-    ChatModelPort springAiChatModelPort(AssistantLlmProperties llm) {
+    ChatModelPort chatModelPort(AssistantLlmProperties llm) {
+        if (!"openai".equalsIgnoreCase(llm.provider())) {
+            return messages -> {
+                throw new ChatModelUnavailableException();
+            };
+        }
         if (llm.apiKey() == null || llm.apiKey().isBlank()) {
             throw new IllegalStateException(
                     "ASSISTANT_LLM_API_KEY is required when assistant.llm.provider=openai"
@@ -44,15 +47,6 @@ class AssistantConfiguration {
                 .build();
         OpenAiChatModel chatModel = OpenAiChatModel.builder().options(options).build();
         return new SpringAiChatModelAdapter(ChatClient.builder(chatModel).build());
-    }
-
-    /** No provider configured: every ask fails with 503 ASSISTANT_UNAVAILABLE. */
-    @Bean
-    @ConditionalOnProperty(prefix = "assistant.llm", name = "provider", havingValue = "none", matchIfMissing = true)
-    ChatModelPort noChatModelPort() {
-        return messages -> {
-            throw new ChatModelUnavailableException();
-        };
     }
 
     @Bean

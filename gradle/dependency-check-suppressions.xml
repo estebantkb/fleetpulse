@@ -18,4 +18,10 @@
         <cve>CVE-2024-00000</cve>
     </suppress>
     -->
+
+    <suppress>
+        <notes><![CDATA[False positive: CVE-2026-53914 is an unsafe deserialization flaw in the Kotlin KAPT compiler build cache (apt-cache.bin / java-cache.bin), not in the runtime kotlin-stdlib / kotlin-reflect JARs pulled transitively by openai-java.]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(reflect|stdlib).*@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
 </suppressions>
