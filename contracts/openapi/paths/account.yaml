@@ -83,6 +83,7 @@ user:
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
   delete:
     tags: [Account]
     operationId: deleteUser
@@ -92,6 +93,7 @@ user:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 resetPassword:
   parameters: [{ $ref: '../components.yaml#/parameters/UserId' }]
