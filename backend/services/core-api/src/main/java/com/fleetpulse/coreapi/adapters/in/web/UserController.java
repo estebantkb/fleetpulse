@@ -20,8 +20,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,10 +46,41 @@ class UserController {
     @PostMapping(PATH)
     @ResponseStatus(HttpStatus.CREATED)
     UserResponse create(@AuthenticationPrincipal Jwt token, @Valid @RequestBody UserRequest body) {
-        ManagedRole role = ManagedRole.from(body.role()).orElseThrow(() -> new RoleNotAllowed(body.role()));
-        ManageUsersUseCase.CreatedUser created = users.create(token.getSubject(), body.toNewUser(role));
-        log.info("User created admin={} user={} role={}", token.getSubject(), created.user().id(), role);
+        ManageUsersUseCase.CreatedUser created = users.create(token.getSubject(), body.toNewUser());
+        log.info("User created admin={} user={} role={}", token.getSubject(), created.user().id(), created.user().role());
         return UserResponse.of(created.user(), created.temporaryPassword());
+    }
+
+    @GetMapping(PATH)
+    List<UserResponse> list(@AuthenticationPrincipal Jwt token) {
+        return users.list(token.getSubject()).stream().map(user -> UserResponse.of(user, null)).toList();
+    }
+
+    @GetMapping(PATH + "/{userId}")
+    UserResponse get(@AuthenticationPrincipal Jwt token, @PathVariable UUID userId) {
+        return UserResponse.of(users.get(token.getSubject(), userId), null);
+    }
+
+    @PutMapping(PATH + "/{userId}")
+    UserResponse update(@AuthenticationPrincipal Jwt token, @PathVariable UUID userId,
+                        @Valid @RequestBody UserRequest body) {
+        ManagedUser updated = users.update(token.getSubject(), userId, body.toNewUser());
+        log.info("User updated admin={} user={} role={}", token.getSubject(), userId, updated.role());
+        return UserResponse.of(updated, null);
+    }
+
+    @PostMapping(PATH + "/{userId}/reset-password")
+    PasswordResponse resetPassword(@AuthenticationPrincipal Jwt token, @PathVariable UUID userId) {
+        var result = users.resetPassword(token.getSubject(), userId);
+        log.info("Password reset admin={} user={} role={}", token.getSubject(), userId, result.user().role());
+        return new PasswordResponse(result.temporaryPassword());
+    }
+
+    @DeleteMapping(PATH + "/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal Jwt token, @PathVariable UUID userId) {
+        ManagedUser deleted = users.delete(token.getSubject(), userId);
+        log.info("User deleted admin={} user={} role={}", token.getSubject(), userId, deleted.role());
     }
 
     @ExceptionHandler
@@ -61,9 +96,12 @@ class UserController {
         return switch (rejection.reason()) {
             case NO_ACCOUNT -> error(HttpStatus.FORBIDDEN, code, "Your user has no account");
             case PLAN_NOT_ALLOWED -> error(HttpStatus.FORBIDDEN, code, "The Personal plan has no other users");
-            case ENGINE_PERMISSION_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, code,
+            case ENGINE_PERMISSION_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Only a driver can get the engine stop permission");
             case UNKNOWN_VEHICLE -> error(HttpStatus.BAD_REQUEST, code, "A vehicle is not in this account");
+            case USER_NOT_FOUND -> error(HttpStatus.NOT_FOUND, code, "User not found");
+            case ROLE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, code, "The user role cannot change");
+            case USER_IN_USE -> error(HttpStatus.CONFLICT, code, "User is referenced by account history");
             case EMAIL_TAKEN -> error(HttpStatus.CONFLICT, code, "The email is already used");
         };
     }
@@ -83,13 +121,17 @@ class UserController {
     record UserRequest(@NotBlank @Size(max = 150) String name,
                        @NotBlank @Email @Size(max = 255) String email,
                        @NotNull String role,
-                       boolean canStopEngine,
+                       Boolean canStopEngine,
                        List<@NotNull UUID> vehicleIds) {
 
-        NewUser toNewUser(ManagedRole managedRole) {
-            return new NewUser(name, email, managedRole, canStopEngine, vehicleIds == null ? List.of() : vehicleIds);
+        NewUser toNewUser() {
+            ManagedRole managedRole = ManagedRole.from(role).orElseThrow(() -> new RoleNotAllowed(role));
+            return new NewUser(name, email, managedRole, Boolean.TRUE.equals(canStopEngine), vehicleIds == null ? List.of() : vehicleIds);
         }
     }
+
+    /** Answer of reset-password: the new temporary password, shown once. */
+    record PasswordResponse(String temporaryPassword) {}
 
     /** {@code User} of the contract; {@code temporaryPassword} only when it was just set. */
     record UserResponse(UUID id, String name, String email, String role, boolean canStopEngine,

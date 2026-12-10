@@ -66,10 +66,35 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
     }
 
     @Override
+    public void updateUser(String userId, String name, String email) {
+        http.put().uri("/admin/realms/{realm}/users/{id}", keycloak.realm(), userId)
+                .headers(h -> h.setBearerAuth(accessToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("email", email, "firstName", name))
+                .retrieve()
+                .onStatus(status -> status.isSameCodeAs(HttpStatus.CONFLICT), (request, response) -> {
+                    throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
+                })
+                .toBodilessEntity();
+    }
+
+    @Override
+    public void resetPassword(String userId, String temporaryPassword) {
+        http.put().uri("/admin/realms/{realm}/users/{id}/reset-password", keycloak.realm(), userId)
+                .headers(h -> h.setBearerAuth(accessToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "password", "value", temporaryPassword, "temporary", true))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
     public void deleteUser(String userId) {
         http.delete().uri("/admin/realms/{realm}/users/{id}", keycloak.realm(), userId)
                 .headers(h -> h.setBearerAuth(accessToken()))
                 .retrieve()
+                .onStatus(status -> status.isSameCodeAs(HttpStatus.NOT_FOUND), (request, response) ->
+                        log.debug("Keycloak user {} is already absent", userId))
                 .toBodilessEntity();
     }
 

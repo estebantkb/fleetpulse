@@ -7,5 +7,9 @@ public interface IdentityProviderPort {
     /** Creates an enabled user with the role and a temporary password; returns their id. */
     String createUser(String name, String email, ManagedRole role, String temporaryPassword);
 
+    void updateUser(String userId, String name, String email);
+
+    void resetPassword(String userId, String temporaryPassword);
+
     void deleteUser(String userId);
 }
