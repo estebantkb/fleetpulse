@@ -42,6 +42,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-125.md`](FTW-125.md) | Docker image tags per environment, pinned deploys and rollback |
 | [`FTW-130.md`](FTW-130.md) | OsmAnd / Traccar Client positions received in gps-gateway |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
+| [`FTW-132.md`](FTW-132.md) | Promote dev to QA: the automatic path through fleetpulse-alb and the replica |
 
 ## How to use it
 

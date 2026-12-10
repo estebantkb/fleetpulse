@@ -61,7 +61,10 @@ sonar {
 // security workflow caches one copy of the NVD database.
 subprojects {
     pluginManager.withPlugin("java") {
-        val nvdApiKey = providers.environmentVariable("NVD_API_KEY").orNull
+        // CI sets NVD_API_KEY; local runs read nvdApiKey from ~/.gradle/gradle.properties.
+        // Never put the key in the repository's gradle.properties.
+        val nvdApiKey = (providers.environmentVariable("NVD_API_KEY").orNull
+            ?: providers.gradleProperty("nvdApiKey").orNull)
             ?.takeIf { it.isNotBlank() }
 
         apply(plugin = "org.owasp.dependencycheck")
@@ -80,6 +83,8 @@ subprojects {
             if (nvdApiKey != null) {
                 nvd.apiKey = nvdApiKey
             }
+            // Skip the NVD download when a restored cache is less than 24 hours old.
+            nvd.validForHours = 24
             // Without a key NVD throttles the download and often answers 503. Then an update
             // error only logs a warning and the scan uses the cached data; with a key (the CI
             // secret NVD_API_KEY) an update error still fails the build.
