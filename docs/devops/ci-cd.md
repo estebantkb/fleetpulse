@@ -56,18 +56,12 @@ how to read the reports are in [`docs/specs/FTW-101.md`](../specs/FTW-101.md).
 
 #### Run the scans locally before a PR
 
-1. Request a free NVD API key at https://nvd.nist.gov/developers/request-an-api-key.
-2. Add `nvdApiKey=<key>` to `%USERPROFILE%\.gradle\gradle.properties` (or set the `NVD_API_KEY` environment variable). Never pass the key with `-PnvdApiKey=...` (it lands in shell history and `--scan`), never put it in the repo's `gradle.properties`, and do not share `--info` or `--debug` logs of this task.
-3. Optional permanent heap: add `org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m` to the same `%USERPROFILE%\.gradle\gradle.properties` so the command needs no `-D` flag.
-4. Run the scans from the repo root:
+See [docs/devops/dependency-check.md](dependency-check.md) for the full local setup (`nvdApiKey` in `%USERPROFILE%\.gradle\gradle.properties`, heap settings, and report paths). Quick commands from the repo root:
 
-   ```powershell
-   .\gradlew dependencyCheckAnalyze --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g"
-   pnpm audit --audit-level=high
-   ```
-
-   The first `dependencyCheckAnalyze` run takes 5–10 minutes to download the NVD data into `build/dependency-check-data`; subsequent runs take 1–2 minutes. For a quick check of one service, run `.\gradlew :backend:services:core-api:dependencyCheckAnalyze`.
-5. Inspect reports in `backend/services/<service>/build/reports/dependency-check/`.
+```powershell
+.\gradlew dependencyCheckAnalyze --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g"
+pnpm audit --audit-level=high
+```
 
 ## 2. Environments to create
 
