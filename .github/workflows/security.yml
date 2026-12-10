@@ -42,7 +42,9 @@ on:
     branches: [test]
 
 concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}
+  # workflow_run runs on the default branch ref: keep it out of the PR/dispatch group
+  # so a manual run never cancels the ZAP scan of a QA deploy (or the reverse).
+  group: security-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
