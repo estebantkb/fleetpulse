@@ -39,6 +39,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, ZAP baseline and security headers |
 | [`FTW-121.md`](FTW-121.md) | Site24x7 uptime checks per environment, with gateway health through Caddy |
 | [`FTW-125.md`](FTW-125.md) | Docker image tags per environment, pinned deploys and rollback |
+| [`FTW-126.md`](FTW-126.md) | Every QA image published, rebuilt on shared build changes, customer-page profile |
 | [`FTW-130.md`](FTW-130.md) | OsmAnd / Traccar Client positions received in gps-gateway |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
 | [`FTW-132.md`](FTW-132.md) | Promote dev to QA: the automatic path through fleetpulse-alb and the replica |
