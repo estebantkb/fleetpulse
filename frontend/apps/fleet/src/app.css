@@ -1,0 +1,312 @@
+/* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
+body {
+  margin: 0;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+.fp-shell {
+  display: flex;
+  height: 100vh;
+}
+
+.fp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  background: var(--color-bg-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 20px 8px;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.fp-sidebar__logo {
+  border-radius: 9px;
+  background: var(--color-brand-primary);
+}
+
+.fp-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-on-inverse-muted);
+  font: 600 0.875rem/1.25rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-nav-item[aria-current="page"] {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-nav-item__icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  background: currentColor;
+  mask-size: contain;
+}
+
+.fp-sidebar__user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 0 0 8px;
+}
+
+.fp-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-inverse);
+  border-radius: 50%;
+  background: var(--color-bg-inverse-raised);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-sidebar__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-topbar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.fp-topbar__meta {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.fp-counter {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  color: var(--color-text-secondary);
+}
+
+.fp-counter strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}
+
+.fp-counter--online strong {
+  color: var(--color-status-success-text);
+}
+
+.fp-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+.fp-livemap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.fp-livemap__list {
+  width: 360px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-livemap__heading {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-vehicle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-card__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fp-vehicle-card__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.fp-vehicle-card__meta span:last-child {
+  color: var(--color-text-muted);
+}
+
+.fp-state {
+  margin: 0;
+  padding: 16px;
+  color: var(--color-text-secondary);
+}
+
+/* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
+.fp-map {
+  position: relative;
+  flex: 1;
+}
+
+.fp-map__canvas {
+  height: 100%;
+}
+
+.fp-map__status,
+.fp-map .fp-map-legend {
+  position: absolute;
+  z-index: 1000;
+  margin: 0;
+}
+
+.fp-map__status {
+  top: 20px;
+  right: 20px;
+  padding: 6px 12px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-inverse-raised);
+  color: var(--color-text-on-inverse);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-map .fp-map-legend {
+  bottom: 20px;
+  left: 20px;
+}
+
+/* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
+   the list goes under the map. */
+@media (max-width: 768px) {
+  .fp-shell {
+    flex-direction: column-reverse;
+  }
+
+  .fp-sidebar {
+    flex-direction: row;
+    width: auto;
+    padding: 8px;
+  }
+
+  .fp-sidebar__brand,
+  .fp-avatar,
+  .fp-sidebar__name {
+    display: none;
+  }
+
+  .fp-sidebar__nav {
+    flex-direction: row;
+    flex: 1;
+  }
+
+  .fp-sidebar__user {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 0;
+  }
+
+  .fp-main {
+    min-height: 0;
+  }
+
+  .fp-topbar {
+    padding: 12px 16px;
+  }
+
+  .fp-livemap {
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .fp-map {
+    flex: none;
+    order: -1;
+    height: 55vh;
+  }
+
+  .fp-livemap__list {
+    width: auto;
+    overflow: visible;
+    border-right: 0;
+  }
+
+  .fp-content {
+    padding: 16px;
+  }
+}

@@ -3,6 +3,8 @@ import type { VehicleListState } from "./useVehicleList";
 import type { VehicleRow } from "./vehicleRow";
 
 export interface VehicleListViewProps {
+  /** "cards" for the side panel of the live map, "table" for the Vehicles screen (Figma screens 4 and 11). */
+  variant: "cards" | "table";
   state: VehicleListState;
   rows: VehicleRow[];
   onRetry: () => void;
@@ -12,13 +14,13 @@ export interface VehicleListViewProps {
 const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
 
 // View: only draws the state it receives from useVehicleList.
-export function VehicleListView({ state, rows, onRetry, onSignIn }: VehicleListViewProps) {
+export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: VehicleListViewProps) {
   if (state === "loading") {
-    return <p role="status">Loading vehicles…</p>;
+    return <p className="fp-state" role="status">Loading vehicles…</p>;
   }
   if (state === "unauthorized") {
     return (
-      <div role="alert">
+      <div className="fp-state" role="alert">
         <p>Your session expired.</p>
         <Button type="button" onClick={onSignIn}>
           Sign in again
@@ -28,7 +30,7 @@ export function VehicleListView({ state, rows, onRetry, onSignIn }: VehicleListV
   }
   if (state === "error") {
     return (
-      <div role="alert">
+      <div className="fp-state" role="alert">
         <p>Could not load the vehicles.</p>
         <Button type="button" onClick={onRetry}>
           Retry
@@ -37,7 +39,28 @@ export function VehicleListView({ state, rows, onRetry, onSignIn }: VehicleListV
     );
   }
   if (state === "empty") {
-    return <p role="status">No vehicles yet.</p>;
+    return <p className="fp-state" role="status">No vehicles yet.</p>;
+  }
+
+  if (variant === "cards") {
+    return (
+      <ul className="fp-vehicle-cards">
+        {rows.map((row) => (
+          <li key={row.id} className="fp-vehicle-card">
+            <span className="fp-vehicle-card__line">
+              <strong>{row.plate}</strong>
+              <StatusBadge status={row.status} />
+            </span>
+            <span className="fp-vehicle-card__line fp-vehicle-card__meta">
+              <span>
+                {row.model} · {row.speed}
+              </span>
+              <span>{row.lastPosition}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   return (

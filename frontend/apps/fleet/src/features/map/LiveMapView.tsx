@@ -16,9 +16,9 @@ export interface LiveMapViewProps {
 export function LiveMapView({ rows, connected }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   return (
-    <section aria-label="Live map">
-      <p role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
-      <MapContainer center={placed[0]?.position ?? QUITO} zoom={12} style={{ height: 420 }}>
+    <section className="fp-map" aria-label="Live map">
+      <p className="fp-map__status" role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
+      <MapContainer center={placed[0]?.position ?? QUITO} zoom={12} className="fp-map__canvas">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
