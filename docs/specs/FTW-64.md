@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Jira | [FTW-64](https://brunosapedro123.atlassian.net/browse/FTW-64) |
+| Jira | `FTW-64` |
 | Owner | Product Owner |
 | Sprint | Sprint 3 |
 | Spec status | Implemented |
@@ -26,37 +26,38 @@ Depends on: `docs/definition-of-done.md`, `docs/specs/FTW-60.md`, Confluence 4.7
 - **Course requirement:** #14 / #21: Provide repeatable QA verification tooling and acceptance documentation before production promotion.
 - **Product requirement:** Prepare acceptance criteria and simulation tooling for US-05 / US-06 live tracking.
 - **In scope:**
-  - Zero-dependency Node.js OsmAnd GPS simulator (`tests/gps-simulator/simulate.mjs` + `README.md`) replaying a Quito, Ecuador route for one or more IMEIs with configurable `BASE_URL` (default `http://localhost:8081`), interval, speeding mode, no-signal mode, and optional SOS/ignition flags.
+  - Zero-dependency Node.js OsmAnd GPS simulator (`tests/gps-simulator/simulate.mjs` + `README.md`) replaying a Quito, Ecuador route for one or more IMEIs via `POST /api/osmand` with configurable `BASE_URL` (default `http://localhost:8081`), interval, speeding mode, and no-signal mode.
   - QA acceptance record and QA -> PROD gate checklist (`docs/qa/FTW-64-live-tracking-acceptance.md`).
 - **Out of scope:**
   - Executing the live QA test session or making the final go/no-go decision (owned by the Product Owner).
+  - Simulating SOS or engine-on (`ignition`) states (cannot be simulated until the backend supports them).
   - Implementing missing runtime features (`FTW-59` Redis/Mongo publisher, `FTW-61` live map UI, `FTW-62` customer/driver views).
 
 ## 3. Contract
 
 - **Infrastructure or tooling:**
-  - `tests/gps-simulator/simulate.mjs`: CLI script sending `POST` (or `GET`) requests to `${BASE_URL}/api/osmand` with query parameters `id`, `lat`, `lon`, `timestamp`, `speed` (in knots), and `bearing`.
+  - `tests/gps-simulator/simulate.mjs`: CLI script sending `POST` requests (10s timeout) to `${BASE_URL}/api/osmand` with query parameters `id`, `lat`, `lon`, `timestamp`, `speed` (in knots), and `bearing`. Exits with code `1` if any request fails or if CLI arguments are invalid.
   - Environment variables:
     - `BASE_URL` (default `http://localhost:8081`; never hard-code QA/PROD URLs)
     - `IMEIS` (comma-separated IMEIs; default `000000000043001`)
-    - `INTERVAL_MS` (default `2000`)
+    - `INTERVAL_MS` (default `2000`; warns if `< 1000` due to 60 req/60 s per-IMEI rate limit)
   - `docs/qa/FTW-64-live-tracking-acceptance.md`: Acceptance table for `FTW-60`, `FTW-61`, `FTW-62` and QA -> PROD gate checklist.
 
 ## 4. Acceptance criteria
 
 | # | Given | When | Then |
 | --- | --- | --- | --- |
-| 1 | Node.js 24+ is installed | The simulator is run with default options (`--dry-run` or against local stack) | It targets `http://localhost:8081/api/osmand` using Ecuador coordinates, Unix seconds timestamps, and speed in knots |
-| 2 | `--mode speeding` is passed | The simulator builds OsmAnd requests | Speed exceeds normal limits (`115 km/h` converted to knots) |
-| 3 | `--mode no-signal` is passed | The simulator runs | It sends 2 points and stops so the vehicle transitions to offline/no-signal after TTL expiry |
-| 4 | The Product Owner opens `docs/qa/FTW-64-live-tracking-acceptance.md` | Reviewing Sprint 3 live tracking stories | Each story (`FTW-60`, `FTW-61`, `FTW-62`) has simulator steps, expected results, empty result/decision columns, and a QA -> PROD gate checklist |
+| 1 | Node.js 24+ is installed | The simulator is run with default options (`--dry-run` or against local stack) | It targets `http://localhost:8081/api/osmand` via `POST` using Ecuador coordinates, Unix seconds timestamps, and speed in knots |
+| 2 | `--mode speeding` is passed | The simulator builds OsmAnd requests | Speed uses the `115 km/h` test value (converted to knots) |
+| 3 | `--mode no-signal` is passed | The simulator runs | It sends 2 route steps and stops immediately so the vehicle transitions to offline/no-signal after TTL expiry |
+| 4 | Invalid numeric arguments or failed HTTP requests occur | The simulator runs | It exits with a non-zero exit code and prints `sent=X failed=Y` for request runs |
+| 5 | The Product Owner opens `docs/qa/FTW-64-live-tracking-acceptance.md` | Reviewing Sprint 3 live tracking stories | Each story (`FTW-60`, `FTW-61`, `FTW-62`) has simulator steps, expected results (noting pending dependencies), empty result/decision columns, and a QA -> PROD gate checklist |
 
 ## 5. Test plan
 
 | Level | What is tested | Tool | Where it runs |
 | --- | --- | --- | --- |
-| Lint | Simulator script syntax and lint rules | ESLint (`pnpm exec eslint`) | Local / CI |
-| Dry-run | CLI flags, URL encoding, modes (`normal`, `speeding`, `no-signal`) | `node tests/gps-simulator/simulate.mjs --dry-run` | Local |
+| Dry-run | CLI flags, validation errors, URL encoding, modes (`normal`, `speeding`, `no-signal`) | `node tests/gps-simulator/simulate.mjs --dry-run` | Local |
 | Manual | Full end-to-end live tracking in QA | `tests/gps-simulator/simulate.mjs` + `docs/qa/FTW-64-live-tracking-acceptance.md` | QA environment (Product Owner) |
 
 ## 6. Observability (ODD)
@@ -73,11 +74,11 @@ Not applicable (QA tooling and acceptance documentation only; no runtime service
 ## 8. Risks and open points
 
 - `gps-gateway` currently uses `LogPositionPublisher` (logs only, does not publish to Redis/MongoDB until `FTW-59` is merged).
-- `OsmandController` currently ignores extra query parameters (`alarm=sos`, `ignition=true|false`) until SOS/ignition ingestion is implemented.
+- `OsmandController` does not yet support SOS or engine-on (`ignition`) parameters; those states cannot be simulated until backend support is added.
 - `frontend/apps/fleet` and `frontend/apps/customer` do not yet have the live map / customer tracking views merged on `origin/dev`.
 
 ## 9. Links
 
-- Jira: FTW-64, FTW-60, FTW-61, FTW-62
+- Jira: `FTW-64`, `FTW-60`, `FTW-61`, `FTW-62`
 - Confluence: 4.7 GPS ingestion protocols, 6.1 Delivery pipeline, 8.1 QA test plan
 - Pull request: <link when opened>

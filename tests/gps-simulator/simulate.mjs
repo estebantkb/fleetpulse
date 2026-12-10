@@ -3,13 +3,14 @@
  * FleetPulse OsmAnd GPS Simulator (FTW-64)
  *
  * Replays a realistic route in Quito, Ecuador to the OsmAnd ingestion endpoint
- * (`/api/osmand`) for one or more registered device IMEIs.
+ * (`/api/osmand`) via POST for one or more registered device IMEIs.
  * Zero external dependencies — requires Node 24+ (native fetch).
  */
 
 const DEFAULT_BASE_URL = "http://localhost:8081";
 const DEFAULT_IMEIS = ["000000000043001"];
 const DEFAULT_INTERVAL_MS = 2000;
+const REQUEST_TIMEOUT_MS = 10000;
 const KNOTS_PER_KMH = 1 / 1.852;
 
 // Route in Quito, Ecuador (starts near DEMO-001 seed coordinate -0.224167, -78.493333)
@@ -28,14 +29,11 @@ function printUsage() {
 Options:
   --base-url <url>      Target base URL (default: BASE_URL env or ${DEFAULT_BASE_URL})
   --imeis <list>        Comma-separated device IMEIs (default: IMEIS env or ${DEFAULT_IMEIS.join(",")})
-  --interval-ms <ms>    Delay between points in ms (default: ${DEFAULT_INTERVAL_MS})
+  --interval-ms <ms>    Delay between route steps in ms (default: ${DEFAULT_INTERVAL_MS})
   --mode <mode>         Simulation mode: normal | speeding | no-signal (default: normal)
   --speed-kmh <kmh>     Override speed in km/h (sent in knots per OsmAnd protocol)
-  --stop-after <n>      Stop sending after N points (useful for no-signal; default: 2 in no-signal)
+  --stop-after <n>      Stop sending after N route steps (each step sends 1 point per IMEI; default: 2 in no-signal)
   --cycles <n>          Number of route passes (default: 1; use 0 for infinite loop)
-  --method <GET|POST>   HTTP method for /api/osmand (default: POST)
-  --sos                 Append alarm=sos query param (note: ignored until backend supports it)
-  --ignition <on|off>   Append ignition=true|false query param (note: ignored until backend supports it)
   --dry-run             Print URLs without sending HTTP requests
   -h, --help            Show this help message
 `);
@@ -52,9 +50,6 @@ function parseArgs(argv) {
     speedKmh: null,
     stopAfter: null,
     cycles: 1,
-    method: "POST",
-    sos: false,
-    ignition: null,
     dryRun: false,
   };
 
@@ -90,15 +85,6 @@ function parseArgs(argv) {
       case "--cycles":
         opts.cycles = Number(next());
         break;
-      case "--method":
-        opts.method = next().toUpperCase();
-        break;
-      case "--sos":
-        opts.sos = true;
-        break;
-      case "--ignition":
-        opts.ignition = next().toLowerCase();
-        break;
       case "--dry-run":
         opts.dryRun = true;
         break;
@@ -115,14 +101,20 @@ function parseArgs(argv) {
   if (!["normal", "speeding", "no-signal"].includes(opts.mode)) {
     throw new Error(`Invalid --mode "${opts.mode}". Expected normal, speeding, or no-signal.`);
   }
-  if (!["GET", "POST"].includes(opts.method)) {
-    throw new Error(`Invalid --method "${opts.method}". Expected GET or POST.`);
-  }
   if (opts.imeis.length === 0) {
     throw new Error("At least one IMEI must be provided.");
   }
   if (!Number.isFinite(opts.intervalMs) || opts.intervalMs < 0) {
-    throw new Error("--interval-ms must be a non-negative number.");
+    throw new Error("--interval-ms must be a finite number >= 0.");
+  }
+  if (!Number.isInteger(opts.cycles) || opts.cycles < 0) {
+    throw new Error("--cycles must be a non-negative integer.");
+  }
+  if (opts.stopAfter !== null && (!Number.isInteger(opts.stopAfter) || opts.stopAfter <= 0)) {
+    throw new Error("--stop-after must be a positive integer.");
+  }
+  if (opts.speedKmh !== null && (!Number.isFinite(opts.speedKmh) || opts.speedKmh < 0)) {
+    throw new Error("--speed-kmh must be a finite number >= 0.");
   }
   if (opts.mode === "no-signal" && opts.stopAfter === null) {
     opts.stopAfter = 2;
@@ -140,10 +132,10 @@ function buildOsmandUrl(baseUrl, imei, point, opts) {
   const url = new URL(`${cleanBase}/api/osmand`);
 
   let speedKmh = point.speedKmh;
-  if (opts.speedKmh !== null && Number.isFinite(opts.speedKmh)) {
+  if (opts.speedKmh !== null) {
     speedKmh = opts.speedKmh;
   } else if (opts.mode === "speeding") {
-    speedKmh = 115; // > 90 km/h typical urban/highway limit
+    speedKmh = 115; // Test value above typical urban/highway limits (backend has no speed limit yet)
   }
 
   const speedKnots = (speedKmh * KNOTS_PER_KMH).toFixed(2);
@@ -156,31 +148,30 @@ function buildOsmandUrl(baseUrl, imei, point, opts) {
   url.searchParams.set("speed", speedKnots);
   url.searchParams.set("bearing", String(point.bearing));
 
-  if (opts.sos) {
-    url.searchParams.set("alarm", "sos");
-  }
-  if (opts.ignition === "on" || opts.ignition === "true") {
-    url.searchParams.set("ignition", "true");
-  } else if (opts.ignition === "off" || opts.ignition === "false") {
-    url.searchParams.set("ignition", "false");
-  }
-
   return { url: url.toString(), speedKmh };
 }
 
-async function sendPoint(url, method, dryRun) {
+async function sendPoint(url, dryRun) {
   if (dryRun) {
-    console.log(`[DRY-RUN] ${method} ${url}`);
+    console.log(`[DRY-RUN] POST ${url}`);
     return true;
   }
 
-  const response = await fetch(url, { method });
-  if (!response.ok) {
-    const body = await response.text();
-    console.error(`[ERROR] ${method} ${url} -> HTTP ${response.status}: ${body}`);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      console.error(`[ERROR] POST ${url} -> HTTP ${response.status}: ${body}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[ERROR] POST ${url} -> ${err.message}`);
     return false;
   }
-  return true;
 }
 
 async function main() {
@@ -189,35 +180,56 @@ async function main() {
     `Starting OsmAnd simulator: baseUrl=${opts.baseUrl}, mode=${opts.mode}, imeis=${opts.imeis.join(",")}, intervalMs=${opts.intervalMs}`
   );
 
-  let sentCount = 0;
-  let cycle = 0;
+  if (opts.intervalMs < 1000) {
+    console.warn(
+      `[WARN] intervalMs=${opts.intervalMs} is below 1000ms; api-gateway limits /api/osmand to 60 requests per 60s per IMEI.`
+    );
+  }
 
-  while (opts.cycles === 0 || cycle < opts.cycles) {
+  let stepCount = 0;
+  let sentCount = 0;
+  let failedCount = 0;
+  let cycle = 0;
+  let stoppedEarly = false;
+
+  outer: while (opts.cycles === 0 || cycle < opts.cycles) {
     cycle += 1;
     for (const point of ECUADOR_ROUTE) {
-      if (opts.stopAfter !== null && sentCount >= opts.stopAfter) {
-        console.log(
-          `Stopped sending after ${sentCount} point(s) (mode=${opts.mode}). Device will transition to no-signal/offline once TTL expires.`
-        );
-        return;
-      }
-
       for (const imei of opts.imeis) {
         const { url, speedKmh } = buildOsmandUrl(opts.baseUrl, imei, point, opts);
-        const ok = await sendPoint(url, opts.method, opts.dryRun);
-        if (ok && !opts.dryRun) {
-          console.log(
-            `[OK] imei=${imei} lat=${point.lat} lon=${point.lon} speed=${speedKmh}km/h (${point.label})`
-          );
+        const ok = await sendPoint(url, opts.dryRun);
+        if (ok) {
+          sentCount += 1;
+          if (!opts.dryRun) {
+            console.log(
+              `[OK] imei=${imei} lat=${point.lat} lon=${point.lon} speed=${speedKmh}km/h (${point.label})`
+            );
+          }
+        } else {
+          failedCount += 1;
         }
       }
 
-      sentCount += 1;
+      stepCount += 1;
+      if (opts.stopAfter !== null && stepCount >= opts.stopAfter) {
+        stoppedEarly = true;
+        console.log(
+          `Stopped sending after ${stepCount} route step(s) (mode=${opts.mode}). Device will transition to no-signal/offline once TTL expires.`
+        );
+        break outer;
+      }
+
       await sleep(opts.intervalMs);
     }
   }
 
-  console.log(`Simulation complete (${sentCount} route step(s) sent).`);
+  if (!stoppedEarly) {
+    console.log(`Simulation complete (${stepCount} route step(s)).`);
+  }
+  console.log(`Summary: sent=${sentCount} failed=${failedCount}`);
+  if (failedCount > 0) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
