@@ -46,12 +46,12 @@ Figma frames are provided by the user (not created by this task).
 
 1. `VehicleMapState` – displays a single vehicle state on the map
    - Props: `state: MapState` (`"normal" | "no-signal" | "speeding" | "engine-on" | "sos"`), `label?: string`, `showLabel?: boolean` (defaults to `true`)
-   - Renders icon (`aria-hidden="true"`) + text, or icon + `role="img"` + `aria-label` when `showLabel={false}`
-   - SOS state includes pulse animation (CSS) that respects `prefers-reduced-motion`
+   - Renders icon (`aria-hidden="true"`) + text; when a custom `label` is passed, keeps the state name in a visually hidden `.fp-sr-only` span so screen readers still announce it (e.g. `"Speeding: 115 km/h"`). When `showLabel={false}`, renders `role="img"` and `aria-label` with the state name (and custom label if given).
+   - SOS state includes a bounded pulse animation (`animation-iteration-count: 3`, using `currentColor`) that respects `prefers-reduced-motion`
 
 2. `MapLegend` – displays all possible states with their icons and labels
-   - Props: `title?: string` (defaults to `"Map legend"`)
-   - Renders a semantic `<section aria-label={title}>` and `<ul>` of all 5 states using `VehicleMapState`
+   - Props: `title?: string` (defaults to `"Map legend"`), `headingLevel?: "h2" | "h3" | "h4" | "h5" | "h6"` (defaults to `"h2"`)
+   - Renders a `<div>` with `aria-labelledby` pointing to the heading (`useId`) and a `<ul role="list">` of all 5 states using `VehicleMapState`
 
 **Tokens (tokens.css):**
 
@@ -77,7 +77,7 @@ New color tokens for map states (all verified >= 4.5:1 WCAG 2.1 AA on `--color-b
 
 | Level | What is tested | Tool | Where it runs |
 | --- | --- | --- | --- |
-| Unit | VehicleMapState renders correct icon/text/aria for each state; MapLegend renders all states; prefers-reduced-motion respected | Vitest + Testing Library | CI on every PR |
+| Unit | VehicleMapState renders icon/text/aria for each state and preserves state name with custom label; MapLegend renders heading, aria-labelledby, role="list", and all states | Vitest + Testing Library | CI on every PR |
 | Integration | N/A | | |
 | API contract | N/A | | |
 | End to end | N/A (FTW-61/62) | | |
@@ -114,12 +114,12 @@ Not applicable – these are pure UI components with no runtime side effects.
 | Criterion | Requirement | Implementation | Result |
 | --- | --- | --- | --- |
 | **1.4.3 Contrast (Minimum)** | Text: 4.5:1; Large text: 3:1 | Color tokens chosen to meet 4.5:1 on `--color-bg-page` (#ffffff) and `--color-surface-card` (#ffffff) | ✅ Verified |
-| **1.4.11 Non-text Contrast** | UI components, graphics: 3:1 | Icon colors meet 3:1 on backgrounds | ✅ Verified |
+| **1.4.11 Non-text Contrast** | UI components, graphics: 3:1 | Icons and 1px border use `currentColor`: `5.02:1`–`7.58:1` on `#ffffff` and `4.65:1`–`7.03:1` on `#f4f6ff` (all >= 3:1) | ✅ Verified |
 | **1.4.1 Use of Color** | Color not sole means of conveying information | Each state has icon + text/aria-label (NFR-05 pattern) | ✅ Implemented |
-| **2.4.7 Focus Visible** | Focus indicator visible | Components are not interactive (badges/legend items); if wrapped in interactive element, parent handles focus | ✅ N/A |
-| **2.5.3 Label in Name** | Accessible name contains visible text | `aria-label` or visible text matches label prop | ✅ Implemented |
-| **2.3.3 Animation from Interactions** | Motion can be disabled | SOS pulse uses `@media (prefers-reduced-motion: reduce)` to disable | ✅ Implemented |
-| **1.3.1 Info and Relationships** | Semantic structure | Legend uses `<ul>`/`<li>` or `<dl>`/`<dt>`/`<dd>`; badges use `<span>` with proper ARIA | ✅ Implemented |
+| **2.4.7 Focus Visible** | Focus indicator visible | Components are non-interactive `<span>`/`<div>` elements; if wrapped in an interactive element, parent handles focus | ✅ N/A |
+| **2.5.3 Label in Name** | Accessible name contains visible text | Visible text matches accessible name when `showLabel={true}`; `N/A` in `showLabel={false}` icon-only mode | ✅ Implemented / N/A (icon-only) |
+| **2.2.2 Pause, Stop, Hide** | Moving/blinking content >5s can be paused/stopped/hidden | SOS pulse is bounded (`animation-iteration-count: 3`, 4.5s total) and disabled under `@media (prefers-reduced-motion: reduce)` (reduced motion checked manually in browser) | ✅ Implemented (manual check) |
+| **1.3.1 Info and Relationships** | Semantic structure | Legend uses `<div>` with `aria-labelledby` to configurable heading + `<ul role="list">` / `<li>`; badges use `<span>` with `.fp-sr-only` / `aria-label` | ✅ Implemented |
 | **4.1.2 Name, Role, Value** | Components have accessible names | `VehicleMapState` uses `aria-label` or visible text; `MapLegend` items have text content | ✅ Implemented |
 
 ### Contrast Ratios (calculated)

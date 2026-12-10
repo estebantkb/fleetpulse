@@ -6,10 +6,17 @@ import { MAP_STATES } from "./VehicleMapState";
 describe("MapLegend", () => {
   afterEach(cleanup);
 
-  it("renders a landmark region and lists all map states with icon and text", () => {
-    render(<MapLegend />);
+  it("renders a labelled wrapper with heading and lists all map states with icon and text", () => {
+    const { container } = render(<MapLegend />);
 
-    expect(screen.getByRole("region", { name: "Map legend" })).toBeDefined();
+    const heading = screen.getByRole("heading", { level: 2, name: "Map legend" });
+    const wrapper = container.firstElementChild!;
+    expect(wrapper.tagName).toBe("DIV");
+    expect(wrapper.getAttribute("aria-labelledby")).toBe(heading.id);
+
+    const list = screen.getByRole("list");
+    expect(list.getAttribute("role")).toBe("list");
+
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(MAP_STATES.length);
 
@@ -19,9 +26,9 @@ describe("MapLegend", () => {
     }
   });
 
-  it("supports a custom title", () => {
-    render(<MapLegend title="Vehicle states" />);
+  it("supports a custom title and heading level", () => {
+    render(<MapLegend title="Vehicle states" headingLevel="h3" />);
 
-    expect(screen.getByRole("region", { name: "Vehicle states" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 3, name: "Vehicle states" })).toBeDefined();
   });
 });

@@ -21,7 +21,7 @@ const STATE_BY_KEY = Object.fromEntries(
 
 export interface VehicleMapStateProps {
   state: MapState;
-  /** Text label for the state. Defaults to the standard state name (e.g. "Speeding"). */
+  /** Optional custom text label. The standard state name remains in the accessible name. */
   label?: string;
   /** When false, renders an icon-only marker with an accessible aria-label. Defaults to true. */
   showLabel?: boolean;
@@ -29,16 +29,22 @@ export interface VehicleMapStateProps {
 
 export function VehicleMapState({ state, label, showLabel = true }: VehicleMapStateProps) {
   const { icon, text } = STATE_BY_KEY[state];
-  const resolvedLabel = label ?? text;
+  const hasCustomLabel = Boolean(label && label !== text);
+  const accessibleName = hasCustomLabel ? `${text}: ${label}` : text;
 
   return (
     <span
       className={`fp-map-state fp-map-state--${state}`}
-      aria-label={showLabel ? undefined : resolvedLabel}
+      aria-label={showLabel ? undefined : accessibleName}
       role={showLabel ? undefined : "img"}
     >
       <span aria-hidden="true">{icon}</span>
-      {showLabel ? resolvedLabel : null}
+      {showLabel ? (
+        <>
+          {hasCustomLabel ? <span className="fp-sr-only">{`${text}: `}</span> : null}
+          {label ?? text}
+        </>
+      ) : null}
     </span>
   );
 }
