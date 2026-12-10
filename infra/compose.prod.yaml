@@ -446,8 +446,8 @@ services:
           memory: 256M
 
   customer-page:
-    # Own profile: there is no frontend/apps/customer/Dockerfile yet (FTW-67), so the `web`
-    # profile (cms + landing) must not try to pull this image. Start with COMPOSE_PROFILES=web,customer.
+    # Own profile so COMPOSE_PROFILES=web can start the landing and the CMS before this
+    # image exists (FTW-123); add "customer" to COMPOSE_PROFILES once it is published.
     profiles: ["customer"]
     image: "${CUSTOMER_PAGE_IMAGE:-fleetpulse-customer-page:prod}"
     restart: unless-stopped
