@@ -5,7 +5,7 @@
 | Jira | [FTW-54](https://brunosapedro123.atlassian.net/browse/FTW-54) |
 | Owner | Esteban Narváez (UI/UX) |
 | Sprint | Sprint 3 |
-| Spec status | Draft |
+| Spec status | Implemented |
 | Course requirement | #4 Microfrontends and #10 Design principles (DRY) (Confluence 1.3 Scope and technology checklist) |
 | Product requirement | NFR-05: every status shows color, icon and text |
 | Branch | `feature/FTW-54-design-system` |
@@ -67,8 +67,9 @@ Confluence 3. UX/UI.
 
 The icon is decorative (`aria-hidden`); the text is what screen readers read.
 
-**Infrastructure:** `frontend/apps/landing/Dockerfile` also copies `frontend/packages/ui`,
-because the landing build now reads the tokens from there.
+**Infrastructure:** `frontend/apps/landing/Dockerfile` also copies `frontend/packages/ui`
+(and its `Dockerfile.dockerignore` lets it in), because the landing build now reads the
+tokens from there.
 
 ## 4. Acceptance criteria
 

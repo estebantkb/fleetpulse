@@ -329,6 +329,9 @@ importers:
         specifier: ^5.1.0
         version: 5.18.2(@types/node@22.20.7)(jiti@2.7.0)(rollup@4.68.9)(supports-color@10.2.2)(typescript@5.9.3)
     devDependencies:
+      '@fleetpulse/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
