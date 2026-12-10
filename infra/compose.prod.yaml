@@ -183,6 +183,7 @@ services:
       PUBLIC_BASE_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
       SENTRY_DSN: "${SENTRY_DSN:-}"
       SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
+      SENTRY_TAGS_SERVICE: core-api
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "8081"
@@ -215,6 +216,10 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
+      SENTRY_TAGS_SERVICE: gps-gateway
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleetpulse}"
       SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
       SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
@@ -260,6 +265,10 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
+      SENTRY_TAGS_SERVICE: api-gateway
       CORE_API_URI: http://core-api:8081
       GPS_GATEWAY_UPSTREAM: http://gps-gateway:8082
       ASSISTANT_URI: http://assistant:8080
@@ -305,6 +314,10 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
+      SENTRY_TAGS_SERVICE: assistant
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleetpulse}"
       SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
       SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
@@ -404,6 +417,9 @@ services:
       PUBLIC_KEYCLOAK_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth"
       PUBLIC_KEYCLOAK_REALM: "${PUBLIC_KEYCLOAK_REALM:-fleetpulse}"
       PUBLIC_KEYCLOAK_CLIENT_ID: "${PUBLIC_KEYCLOAK_CLIENT_ID:-fleetpulse-web}"
+      # Sentry of the browser app (FTW-63): its own project, so its own DSN. Empty = off.
+      PUBLIC_SENTRY_DSN: "${FLEET_APP_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4173"
