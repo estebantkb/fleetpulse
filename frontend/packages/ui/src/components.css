@@ -45,3 +45,19 @@
 .fp-badge--alert {
   color: var(--color-status-danger);
 }
+
+.fp-card {
+  padding: 24px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+.fp-card__title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+}
