@@ -61,7 +61,10 @@ sonar {
 // security workflow caches one copy of the NVD database.
 subprojects {
     pluginManager.withPlugin("java") {
-        val nvdApiKey = providers.environmentVariable("NVD_API_KEY").orNull
+        // CI sets NVD_API_KEY; local runs read nvdApiKey from ~/.gradle/gradle.properties.
+        // Never put the key in the repository's gradle.properties.
+        val nvdApiKey = (providers.environmentVariable("NVD_API_KEY").orNull
+            ?: providers.gradleProperty("nvdApiKey").orNull)
             ?.takeIf { it.isNotBlank() }
 
         apply(plugin = "org.owasp.dependencycheck")
