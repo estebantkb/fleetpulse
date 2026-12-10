@@ -4,3 +4,7 @@ export { StatusBadge } from "./StatusBadge";
 export type { Status, StatusBadgeProps } from "./StatusBadge";
 export { Card } from "./Card";
 export type { CardProps } from "./Card";
+export { MAP_STATES, VehicleMapState } from "./VehicleMapState";
+export type { MapState, MapStateDefinition, VehicleMapStateProps } from "./VehicleMapState";
+export { MapLegend } from "./MapLegend";
+export type { MapLegendProps } from "./MapLegend";

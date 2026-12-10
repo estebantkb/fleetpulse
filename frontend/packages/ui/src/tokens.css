@@ -34,6 +34,13 @@
   --color-status-danger: #dc2626;
   --color-status-danger-bg: #fdecec;
 
+  /* Map states (FTW-65, WCAG 2.1 AA >= 4.5:1 on --color-bg-page and --color-bg-subtle) */
+  --color-map-normal: #15803d;
+  --color-map-no-signal: #475569;
+  --color-map-speeding: #c2410c;
+  --color-map-engine-on: #2563eb;
+  --color-map-sos: #b91c1c;
+
   /* Shadows */
   --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.08);
   --shadow-raised: 0 16px 40px rgba(29, 56, 196, 0.22);
