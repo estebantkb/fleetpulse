@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.security;
 
+import com.fleetpulse.websecurity.ApiErrorWriter;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;

@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.adapters.security;
+package com.fleetpulse.websecurity;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,19 +8,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.stereotype.Component;
 
 /**
- * 403 for a valid token whose roles do not allow the action. The rules per endpoint come with
- * FTW-94 ({@code @PreAuthorize}); this keeps their answer in the JSON format of 4.6.
+ * 403 for a valid token whose roles do not allow the action ({@code @PreAuthorize}, contract
+ * {@code x-roles}). Keeps the bearer {@code WWW-Authenticate} header and writes the JSON error.
  */
-@Component
-class JsonAccessDeniedHandler implements AccessDeniedHandler {
+public class JsonAccessDeniedHandler implements AccessDeniedHandler {
 
     private final AccessDeniedHandler bearer = new BearerTokenAccessDeniedHandler();
     private final ApiErrorWriter errors;
 
-    JsonAccessDeniedHandler(ApiErrorWriter errors) {
+    public JsonAccessDeniedHandler(ApiErrorWriter errors) {
         this.errors = errors;
     }
 

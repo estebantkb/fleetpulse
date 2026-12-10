@@ -8,6 +8,7 @@ plugins {
 extra["mongodb.version"] = "5.15.0"
 
 dependencies {
+    implementation(project(":backend:libs:web-security"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")

@@ -1,4 +1,4 @@
-package com.fleetpulse.coreapi.adapters.security;
+package com.fleetpulse.websecurity;
 
 import java.util.Collection;
 import java.util.List;
@@ -10,15 +10,15 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Turns the Keycloak realm roles of the token ({@code realm_access.roles}) into Spring
- * authorities: {@code ACCOUNT_ADMIN} becomes {@code ROLE_ACCOUNT_ADMIN}, and so on.
+ * Maps the Keycloak realm roles ({@code realm_access.roles}) to Spring authorities
+ * ({@code ROLE_ACCOUNT_ADMIN}, ...).
  *
  * <p>Only the three FleetPulse roles of Confluence 7.1 are kept. Keycloak also adds roles such as
  * {@code offline_access} or {@code default-roles-fleetpulse}; they never become authorities.
  */
-class KeycloakRolesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
+public class KeycloakRolesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
-    static final Set<String> FLEETPULSE_ROLES = Set.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER");
+    public static final Set<String> FLEETPULSE_ROLES = Set.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER");
 
     private static final String REALM_ACCESS = "realm_access";
     private static final String ROLES = "roles";

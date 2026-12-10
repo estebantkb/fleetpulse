@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.security;
 
+import com.fleetpulse.websecurity.ApiErrorWriter;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

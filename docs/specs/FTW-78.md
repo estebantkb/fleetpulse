@@ -97,6 +97,32 @@ an "unavailable" answer when a tool or the LLM fails (US-17 #6), never an invent
 **Configuration:** LLM provider key and model (`SPRING_AI_*`), core-api MCP URL; keys in AWS
 Secrets Manager in QA and PROD, lower limits in QA.
 
+## 3.1 Implementation status
+
+PR #78 (`feature/FTW-78-spring-ai-assistant`) is the first step. It does not close FTW-78.
+
+Done:
+
+- `POST /assistant/ask` in the assistant service, `ACCOUNT_ADMIN` only, JWT validated in the
+  service. `question` 1 to 500 characters; optional `conversationId` (max 64) to continue a
+  conversation, also returned in `AskResult`.
+- Spring AI 2.1.0 with the OpenAI-compatible client (`ASSISTANT_LLM_PROVIDER`, `_BASE_URL`,
+  `_API_KEY`, `_MODEL`). With `ASSISTANT_LLM_PROVIDER=none` (default) the service starts
+  without a key and answers 503 `ASSISTANT_UNAVAILABLE`; provider errors also answer 503.
+- Hexagonal layout: `AskAssistantUseCase`, ports `ChatModelPort`, `ConversationMemoryPort`
+  and `LoadFleetContextPort`.
+- Bounded in-memory conversation memory (LRU), keyed by token subject and `conversationId`.
+- The Keycloak role mapping and the JSON 401/403 answers moved from core-api to the shared
+  library `backend/libs/web-security`, used by core-api and the assistant (no copies).
+
+Still to do (acceptance criteria 1, 3, 4, 5, 6 and 7):
+
+- MCP tools in core-api and the `McpFleetTools` client. `LoadFleetContextPort` is served by
+  `StubFleetContextAdapter` for now, so answers carry no real fleet data.
+- Plan check (Business, `ACTIVE` or `GRACE`; otherwise 403) and the read-only account block.
+- Token limit per request, usage log and prompt injection tests.
+- The 10 QA questions with known answers.
+
 ## 4. Acceptance criteria
 
 From 2.1 (US-17) and the Jira task.

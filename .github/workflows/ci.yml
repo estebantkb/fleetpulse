@@ -205,7 +205,7 @@ jobs:
       - name: Pack backend classes and test reports
         if: needs.changes.outputs.sonar == 'true'
         run: |
-          find backend/services -maxdepth 3 -type d \( -name classes -o -name generated -o -name reports \) -path '*/build/*' | sort \
+          find backend/services backend/libs -maxdepth 3 -type d \( -name classes -o -name generated -o -name reports \) -path '*/build/*' | sort \
             | tar -czf backend-sonar.tgz --files-from=-
 
       - name: Upload backend Sonar inputs
