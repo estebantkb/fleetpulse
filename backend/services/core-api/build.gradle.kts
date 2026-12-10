@@ -32,6 +32,9 @@ val postgresSchema = rootProject.file("infra/db/postgres/schema.sql")
 tasks.test {
     inputs.file(postgresSchema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", postgresSchema.absolutePath)
+    // FTW-60: most tests have no Redis, so the Redis channel subscription is off; the WebSocket
+    // integration test turns it on with its own Redis container.
+    systemProperty("fleetpulse.websocket.redis-forwarding", "false")
 }
 
 // FTW-55: the build fails when line coverage of the domain and the use cases is under 70 %.
