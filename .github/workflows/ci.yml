@@ -191,6 +191,17 @@ jobs:
       - name: Build, test and generate JaCoCo reports
         run: ./gradlew build jacocoTestReport --no-daemon --stacktrace
 
+      # FTW-55: HTML coverage report for reviewers (Actions run > Artifacts). Uploaded even when
+      # the build fails, so a coverage drop under 70 % can be inspected.
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco-report
+          path: backend/services/*/build/reports/jacoco/test/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Pack backend classes and test reports
         if: needs.changes.outputs.sonar == 'true'
         run: |

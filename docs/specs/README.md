@@ -26,6 +26,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-48.md`](FTW-48.md) | Terraform per environment (retroactive) |
 | [`FTW-50.md`](FTW-50.md) | API gateway with Spring Cloud Gateway (retroactive) |
 | [`FTW-51.md`](FTW-51.md) | Shared Postman workspace with QA and PROD environments |
+| [`FTW-55.md`](FTW-55.md) | Backend unit and integration tests with JUnit 5, Testcontainers and a JaCoCo gate |
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
 | [`FTW-57.md`](FTW-57.md) | Hexagonal structure of the backend and ArchUnit rules |
 | [`FTW-58.md`](FTW-58.md) | Strapi CMS content models for the landing page (QA and PROD separate) |
