@@ -5,6 +5,7 @@
 # (Frontend, Backend, Quality analysis) never wait for them.
 #
 # Triggers:
+#   - push to `dev` and `test` (docs-only diffs are skipped): refreshes the shared NVD cache
 #   - pull_request to `dev`, `test` and `main` (docs-only diffs are skipped)
 #   - weekly schedule (Mondays 03:00 UTC): new advisories are published even when
 #     nobody touches the repository
@@ -28,6 +29,11 @@
 name: Security
 
 on:
+  push:
+    branches: [dev, test]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   pull_request:
     branches: [dev, test, main]
     paths-ignore:
@@ -57,9 +63,9 @@ jobs:
     # PRs, the schedule and manual runs.
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
-    # Without an NVD API key the first download is slow; cap it so a stuck run
-    # does not hold a runner for hours.
-    timeout-minutes: 45
+    # A cached run finishes in a few minutes; cap at 20 so a cold or throttled
+    # NVD download cannot hold a runner for long.
+    timeout-minutes: 20
     permissions:
       contents: read
       # Needed by github/codeql-action/upload-sarif.
@@ -75,18 +81,13 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # The NVD data directory is shared by every service (build.gradle.kts). The
-      # week in the key keeps one snapshot per week; restore-keys starts the new
-      # week from the latest previous snapshot instead of downloading it again.
-      - name: Compute NVD cache week
-        id: nvd-week
-        run: echo "week=$(date -u +%Y-%V)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache NVD data
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The NVD data directory is shared by every service (build.gradle.kts). PRs
+      # only restore the newest snapshot so they do not churn the 10 GB repo cache.
+      - name: Restore NVD data cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/dependency-check-data
-          key: dependency-check-data-${{ runner.os }}-${{ steps.nvd-week.outputs.week }}
+          key: dependency-check-data-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             dependency-check-data-${{ runner.os }}-
 
@@ -109,6 +110,15 @@ jobs:
           # The NVD update keeps whole 2000-CVE pages in memory; Gradle's default 512 MiB heap
           # runs out (OutOfMemoryError). The runner has 16 GB, so give this one build 4 GB.
           ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m"
+
+      # Save on non-PR runs even when the scan fails on a CVSS >= 9 finding (`!cancelled()`
+      # instead of `always()` skips saving an incomplete directory on a cancelled run).
+      - name: Save NVD data cache
+        if: github.event_name != 'pull_request' && !cancelled()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ github.run_id }}
 
       # Code scanning accepts one SARIF run per category, and every service writes its own
       # run. Merge them into one run: all results, rules without duplicates.

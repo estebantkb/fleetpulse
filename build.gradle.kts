@@ -80,6 +80,8 @@ subprojects {
             if (nvdApiKey != null) {
                 nvd.apiKey = nvdApiKey
             }
+            // Skip the NVD download when a restored cache is less than 24 hours old.
+            nvd.validForHours = 24
             // Without a key NVD throttles the download and often answers 503. Then an update
             // error only logs a warning and the scan uses the cached data; with a key (the CI
             // secret NVD_API_KEY) an update error still fails the build.
