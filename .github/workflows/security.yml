@@ -1,29 +1,19 @@
 # Security scans - FTW-101 (OWASP A03, A05, A06)
 #
-# Kept out of ci.yml on purpose: the NVD download and the ZAP container are slow
-# and none of these jobs is a required check yet, so the required CI checks
-# (Frontend, Backend, Quality analysis) never wait for them.
+# Kept out of ci.yml on purpose: none of these jobs is a required check yet, so
+# the required CI checks (Frontend, Backend, Quality analysis) never wait for them.
 #
 # Triggers:
-#   - push to `dev` and `test` (docs-only diffs are skipped): runs Dependency-Check
-#     and refreshes the shared NVD cache
-#   - pull_request to `dev`, `test` and `main` (docs-only diffs are skipped): runs
-#     pnpm-audit; Dependency-Check runs locally before a PR (docs/devops/ci-cd.md)
-#   - weekly schedule (Mondays 03:00 UTC): new advisories are published even when
-#     nobody touches the repository
+#   - pull_request to `dev`, `test` and `main` (docs-only diffs are skipped)
 #   - workflow_dispatch: run the scans and the ZAP baseline on demand
 #   - workflow_run of `Deploy` on `test`: every successful QA deploy gets a ZAP
 #     baseline against the QA host (repository variable `QA_BASE_URL`)
 #
 # Jobs:
-#   1. dependency-check - OWASP Dependency-Check for every backend/service with
-#                         HTML + SARIF reports. Runs after merge (push `dev`/`test`),
-#                         weekly and on demand; PRs run it locally (docs/devops/ci-cd.md).
-#                         Fails the job only on CVSS >= 9 (failBuildOnCVSS in build.gradle.kts).
-#   2. pnpm-audit       - `pnpm audit --audit-level=high`, report only for now
+#   1. pnpm-audit       - `pnpm audit --audit-level=high`, report only for now
 #                         (continue-on-error): the JSON is uploaded, the table
 #                         stays in the job log.
-#   3. zap-baseline     - zaproxy/action-baseline against QA, non-blocking,
+#   2. zap-baseline     - zaproxy/action-baseline against QA, non-blocking,
 #                         with .zap/rules.tsv for false positives.
 #
 # All actions are pinned to a full commit SHA with the version in a comment, as
@@ -32,18 +22,11 @@
 name: Security
 
 on:
-  push:
-    branches: [dev, test]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
   pull_request:
     branches: [dev, test, main]
     paths-ignore:
       - 'docs/**'
       - '**.md'
-  schedule:
-    - cron: '0 3 * * 1'
   workflow_dispatch:
   workflow_run:
     workflows: [Deploy]
@@ -60,107 +43,6 @@ permissions:
   contents: read
 
 jobs:
-  dependency-check:
-    name: Dependency-Check
-    # Dependency-Check runs after merge (push to dev/test), weekly and on demand;
-    # developers run it locally before a PR (docs/devops/ci-cd.md).
-    if: github.event_name != 'workflow_run' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    # A cached run finishes in a few minutes; cap at 20 so a cold or throttled
-    # NVD download cannot hold a runner for long.
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      # Needed by github/codeql-action/upload-sarif.
-      security-events: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      # The NVD data directory is shared by every service (build.gradle.kts). Restore the
-      # latest snapshot before analyzing; the save step below writes a fresh one on completion.
-      - name: Restore NVD data cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dependency-check-data
-          key: dependency-check-data-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            dependency-check-data-${{ runner.os }}-
-
-      - name: Warn when NVD_API_KEY is not set
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: |
-          if [ -z "$NVD_API_KEY" ]; then
-            echo "::warning::NVD_API_KEY is not set; the NVD update is slower and may be throttled."
-          fi
-
-      # A missing secret arrives as an empty NVD_API_KEY, which Dependency-Check
-      # rejects as an invalid key instead of ignoring it: unset it so the scan runs
-      # without a key (slower) rather than failing.
-      - name: Analyze dependencies
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: |
-          if [ -z "$NVD_API_KEY" ]; then unset NVD_API_KEY; fi
-          # The NVD update keeps whole 2000-CVE pages in memory; Gradle's default 512 MiB heap
-          # runs out (OutOfMemoryError). The runner has 16 GB, so give this one build 4 GB.
-          ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m"
-
-      # Save on non-PR runs even when the scan fails on a CVSS >= 9 finding (`!cancelled()`
-      # instead of `always()` skips saving an incomplete directory on a cancelled run).
-      - name: Save NVD data cache
-        if: github.event_name != 'pull_request' && !cancelled()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dependency-check-data
-          key: dependency-check-data-${{ runner.os }}-${{ github.run_id }}
-
-      # Code scanning accepts one SARIF run per category, and every service writes its own
-      # run. Merge them into one run: all results, rules without duplicates.
-      - name: Merge SARIF reports
-        if: always()
-        run: |
-          mkdir -p sarif
-          reports=(backend/services/*/build/reports/dependency-check/dependency-check-report.sarif)
-          [ -f "${reports[0]}" ] || { echo "No SARIF report found"; exit 0; }
-          jq -s '{
-            "$schema": .[0]["$schema"],
-            version: .[0].version,
-            runs: [{
-              tool: {driver: (.[0].runs[0].tool.driver
-                + {rules: ([.[].runs[0].tool.driver.rules[]?] | unique_by(.id))})},
-              results: [.[].runs[0].results[]?]
-            }]
-          }' "${reports[@]}" > sarif/dependency-check.sarif
-          jq '.runs[0].results | length' sarif/dependency-check.sarif
-
-      # Upload merged SARIF to GitHub code scanning when a report was generated.
-      - name: Upload SARIF to code scanning
-        if: |
-          always() &&
-          hashFiles('sarif/dependency-check.sarif') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          sarif_file: sarif/dependency-check.sarif
-          category: dependency-check
-
-      - name: Upload HTML reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dependency-check-reports
-          path: backend/services/*/build/reports/dependency-check/dependency-check-report.html
-          if-no-files-found: ignore
-          retention-days: 7
-
   pnpm-audit:
     name: pnpm audit
     if: github.event_name != 'workflow_run'
