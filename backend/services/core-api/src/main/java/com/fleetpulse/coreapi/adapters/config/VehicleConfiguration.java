@@ -1,7 +1,9 @@
 package com.fleetpulse.coreapi.adapters.config;
 
+import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
+import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -15,5 +17,12 @@ class VehicleConfiguration {
             VehicleCatalogPort vehicleCatalog,
             LiveStatePort liveStatePort) {
         return new ListVisibleVehiclesUseCase(vehicleCatalog, liveStatePort, Clock.systemUTC());
+    }
+
+    @Bean
+    AuthorizeChannelSubscriptionUseCase authorizeChannelSubscriptionUseCase(
+            VehicleCatalogPort vehicleCatalog,
+            ChannelAccessPort channelAccess) {
+        return new AuthorizeChannelSubscriptionUseCase(vehicleCatalog, channelAccess);
     }
 }
