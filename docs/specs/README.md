@@ -31,6 +31,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-57.md`](FTW-57.md) | Hexagonal structure of the backend and ArchUnit rules |
 | [`FTW-58.md`](FTW-58.md) | Strapi CMS content models for the landing page (QA and PROD separate) |
 | [`FTW-61.md`](FTW-61.md) | Operator live map in the fleet app with WebSocket (STOMP) updates |
+| [`FTW-62.md`](FTW-62.md) | Owner/driver live map and customer tracking link view (polling every 5 s) |
 | [`FTW-63.md`](FTW-63.md) | Sentry in the Spring services and the fleet app, alerts per environment |
 | [`FTW-70.md`](FTW-70.md) | Frontend unit tests (Vitest, 80 % gate) and E2E tests (Playwright) |
 | [`FTW-73.md`](FTW-73.md) | Expiration and revocation of the customer tracking link (410 Gone) |
