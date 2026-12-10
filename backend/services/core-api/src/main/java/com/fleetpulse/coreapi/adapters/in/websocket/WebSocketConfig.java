@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.websocket;
 
+import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -29,9 +30,10 @@ class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     /** Same browser origins as CORS ({@code CORS_ALLOWED_ORIGINS}) and the same JWT rules as REST. */
     WebSocketConfig(@Value("${fleetpulse.cors.allowed-origins}") String[] allowedOrigins,
-                    JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtConverter) {
+                    JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtConverter,
+                    AuthorizeChannelSubscriptionUseCase subscriptions) {
         this.allowedOrigins = allowedOrigins;
-        this.authInterceptor = new StompAuthInterceptor(jwtDecoder, jwtConverter);
+        this.authInterceptor = new StompAuthInterceptor(jwtDecoder, jwtConverter, subscriptions);
     }
 
     @Override

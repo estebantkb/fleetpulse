@@ -98,9 +98,10 @@ because Redis pub/sub does not keep missed messages (5.3).
 | --- | --- | --- |
 | Input adapter | `adapters/in/websocket/WebSocketConfig` | `/ws`, `/topic` broker, heartbeat |
 | Input adapter | `adapters/in/websocket/RedisChannelForwarder` | Listens to the five Redis patterns and sends each message to `/topic/{channel}` |
-| Input adapter | `adapters/in/websocket/StompAuthInterceptor` | Checks the token on `CONNECT` and the rule on `SUBSCRIBE` |
-| Output port | `ChannelAccessPort` | "May this user read this vehicle or this account?" |
-| Output adapter | `JdbcChannelAccessAdapter` | SQL on `user_profile` and `vehicle` |
+| Input adapter | `adapters/in/websocket/StompAuthInterceptor` | Checks the token on `CONNECT`, the rule on `SUBSCRIBE`, rejects `SEND` |
+| Application | `AuthorizeChannelSubscriptionUseCase` | Channel rules: vehicle channels through `VehicleCatalogPort`, account channels through `ChannelAccessPort` |
+| Output port | `ChannelAccessPort` | "Is this user the admin of this account?" |
+| Output adapter | `JdbcChannelAccessAdapter` | SQL on `user_profile` |
 
 **Configuration:** none new. It uses the Keycloak issuer and Redis settings that core-api
 already has. `SecurityConfig` lets the `/ws` handshake in without a bearer header; the token is
