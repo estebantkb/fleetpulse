@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "dev:tauri": "vite --mode qa --port 1420 --strictPort",
     "build:qa": "tsc && vite build --mode qa",
     "build:prod": "tsc && vite build --mode prod",
@@ -34,6 +35,7 @@
     "react-oidc-context": "^3.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tauri-apps/cli": "^2.13.0",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.0",

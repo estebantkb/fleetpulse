@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cmsConfigFromEnv, createCmsClient, CmsError } from "../src/lib/cms";
+import { getCms } from "../src/lib/server";
 
 const ok = (data: unknown) => Response.json({ data });
 
@@ -72,5 +73,11 @@ describe("createCmsClient", () => {
       throw new TypeError("fetch failed");
     });
     await expect(offline.get("/api/hero")).rejects.toThrow(/not reachable/);
+  });
+});
+
+describe("getCms", () => {
+  it("shares one client per server process, so the cache is shared", () => {
+    expect(getCms()).toBe(getCms());
   });
 });
