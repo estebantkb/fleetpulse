@@ -1,7 +1,7 @@
 // Showcase of every @fleetpulse/ui component (FTW-54). Run: pnpm --filter @fleetpulse/ui showcase
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Card, StatusBadge } from "../src";
+import { Button, Card, MapLegend, StatusBadge, VehicleMapState } from "../src";
 import "../src/styles.css";
 
 function Showcase() {
@@ -27,6 +27,20 @@ function Showcase() {
       </Card>
 
       <Card title="Card">A box for grouped content, with an optional title.</Card>
+
+      <Card title="VehicleMapState">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          <VehicleMapState state="normal" />
+          <VehicleMapState state="no-signal" />
+          <VehicleMapState state="speeding" label="115 km/h" />
+          <VehicleMapState state="engine-on" />
+          <VehicleMapState state="sos" />
+        </div>
+      </Card>
+
+      <Card title="MapLegend">
+        <MapLegend headingLevel="h3" />
+      </Card>
     </main>
   );
 }
