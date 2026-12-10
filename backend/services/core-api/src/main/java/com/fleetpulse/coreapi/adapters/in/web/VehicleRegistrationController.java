@@ -1,6 +1,5 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
@@ -12,16 +11,13 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.security.Principal;
-import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,12 +61,6 @@ class VehicleRegistrationController {
         };
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
-    ResponseEntity<ErrorResponse> invalid() {
-        return ResponseEntity.badRequest().body(
-                new ErrorResponse("VALIDATION_ERROR", "Check the vehicle and device fields", Map.of()));
-    }
-
     private static ResponseEntity<ErrorResponse> error(HttpStatus status, VehicleRegistrationRejected rejection,
                                                        String message) {
         return ResponseEntity.status(status)
@@ -92,10 +82,5 @@ class VehicleRegistrationController {
     record DeviceRequest(@NotBlank @Size(max = 20) String imei,
                          @NotNull @Pattern(regexp = "COBAN|PHONE|OSMAND") String type,
                          @NotNull @Pattern(regexp = "BOUGHT|RENTED|CUSTOMER") String ownership) {
-    }
-
-    /** {@code Error} of the contract. */
-    record ErrorResponse(String code, String message,
-                         @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Object> details) {
     }
 }
