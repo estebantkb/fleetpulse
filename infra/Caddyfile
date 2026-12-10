@@ -54,8 +54,9 @@
 	}
 
 	handle /app/* {
-		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin.
-		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss:"
+		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
+		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
 		reverse_proxy {$FLEET_APP_UPSTREAM}
 	}
 
