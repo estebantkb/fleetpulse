@@ -5,12 +5,14 @@ spring-dependency-management = "1.1.7"
 spring-cloud = "2025.1.5"
 sonarqube = "7.6.0.18749"
 archunit = "1.5.1"
+sentry = "8.67.0"
 
 [libraries]
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 spring-dependency-management-gradle-plugin = { module = "io.spring.gradle:dependency-management-plugin", version.ref = "spring-dependency-management" }
 spring-cloud-dependencies = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+sentry-spring-boot-4-starter = { module = "io.sentry:sentry-spring-boot-4-starter", version.ref = "sentry" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
