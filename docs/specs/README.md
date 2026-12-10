@@ -34,6 +34,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-73.md`](FTW-73.md) | Expiration and revocation of the customer tracking link (410 Gone) |
 | [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
 | [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, ZAP baseline and security headers |
+| [`FTW-130.md`](FTW-130.md) | OsmAnd / Traccar Client positions received in gps-gateway |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
 
 ## How to use it
