@@ -11,6 +11,7 @@ const row: VehicleRow = {
   status: "online",
   speed: "43 km/h",
   lastPosition: "12/2/26, 10:30 AM",
+  position: [-2.19, -79.88],
 };
 
 function renderView(state: Parameters<typeof VehicleListView>[0]["state"], rows: VehicleRow[] = []) {
