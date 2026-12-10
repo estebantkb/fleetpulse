@@ -8,7 +8,7 @@ Workflows (all actions pinned to a full commit SHA):
 
 | File | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | every PR and every push to `dev`, `test`, `main` | `Frontend (pnpm / turbo)` (lint, typecheck, build, Vitest `lcov` coverage) and `Backend (Gradle)` (`./gradlew build jacocoTestReport`) in parallel, followed by `Quality analysis` (SonarCloud scan reusing those artifacts; see [sonarqube.md](sonarqube.md)) |
+| `.github/workflows/ci.yml` | every PR to `dev`, `test`, `main` and every push to `main` | `Frontend (pnpm / turbo)` (lint, typecheck, build, Vitest `lcov` coverage) and `Backend (Gradle)` (`./gradlew build jacocoTestReport`) in parallel, followed by `Quality analysis` (SonarCloud scan reusing those artifacts; see [sonarqube.md](sonarqube.md)) |
 | `.github/workflows/commitlint.yml` | every PR to `dev`, `test`, `main` | validates Conventional Commits + Jira key (`Commit messages`) |
 | `.github/workflows/deploy.yml` | push to `test` (QA) and push to `main` (production) | discover every `Dockerfile` (backend services and front-end apps) → build/push images to Docker Hub. Publishing the moving tags **is** the deploy: the replicas' `fleetpulse-sync` timer pulls the branch and the images (no SSH) |
 

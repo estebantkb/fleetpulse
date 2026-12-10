@@ -41,6 +41,7 @@ sonar {
                 "**/node_modules/**",
                 "**/dist/**",
                 "**/src-tauri/**",
+                "**/docs/spikes/**",
             ).joinToString(","),
         )
         property(
