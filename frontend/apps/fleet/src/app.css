@@ -251,6 +251,29 @@ body {
   left: 20px;
 }
 
+/* Glass for what floats over the map only: the map shows blurred behind it. The surface stays
+   80 % opaque to keep the text contrast; solid when blur is missing or less transparency is asked. */
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .fp-map__status,
+    .fp-map .fp-map-legend,
+    .fp-map .leaflet-bar {
+      backdrop-filter: blur(12px) saturate(160%);
+      box-shadow: var(--shadow-card);
+    }
+
+    .fp-map__status {
+      background: color-mix(in srgb, var(--color-bg-inverse-raised) 80%, transparent);
+    }
+
+    .fp-map .fp-map-legend,
+    .fp-map .leaflet-bar a {
+      border-color: color-mix(in srgb, var(--color-surface-card) 60%, transparent);
+      background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
+    }
+  }
+}
+
 .fp-table {
   width: 100%;
   border-collapse: separate;
