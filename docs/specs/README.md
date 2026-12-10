@@ -30,6 +30,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-56.md`](FTW-56.md) | CORS per environment and Keycloak resource server in core-api |
 | [`FTW-57.md`](FTW-57.md) | Hexagonal structure of the backend and ArchUnit rules |
 | [`FTW-58.md`](FTW-58.md) | Strapi CMS content models for the landing page (QA and PROD separate) |
+| [`FTW-61.md`](FTW-61.md) | Operator live map in the fleet app with WebSocket (STOMP) updates |
 | [`FTW-63.md`](FTW-63.md) | Sentry in the Spring services and the fleet app, alerts per environment |
 | [`FTW-73.md`](FTW-73.md) | Expiration and revocation of the customer tracking link (410 Gone) |
 | [`FTW-78.md`](FTW-78.md) | Fleet assistant with Spring AI (POST /assistant/ask, OpenAI-compatible model) |
