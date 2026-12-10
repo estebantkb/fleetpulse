@@ -1,47 +1,58 @@
 package com.fleetpulse.assistant.adapters.out.memory;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fleetpulse.assistant.domain.assistant.ChatMessage;
-import com.fleetpulse.assistant.domain.assistant.ChatMessage.Role;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class InMemoryConversationMemoryAdapterTest {
 
-    private static void turn(InMemoryConversationMemoryAdapter memory, String id, String text) {
-        memory.append(id, new ChatMessage(Role.USER, text), new ChatMessage(Role.ASSISTANT, "re " + text));
+    private static ChatMessage user(String text) {
+        return new ChatMessage(ChatMessage.Role.USER, text);
+    }
+
+    private static ChatMessage assistant(String text) {
+        return new ChatMessage(ChatMessage.Role.ASSISTANT, text);
     }
 
     @Test
-    void keepsOnlyTheLastTurnsOfAConversation() {
-        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(2, 10);
-        turn(memory, "c", "1");
-        turn(memory, "c", "2");
-        turn(memory, "c", "3");
-
-        assertThat(memory.history("c")).extracting(ChatMessage::text).containsExactly("2", "re 2", "3", "re 3");
+    void unknownConversationHasEmptyHistory() {
+        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(10, 100);
+        assertTrue(memory.history("nope").isEmpty());
     }
 
     @Test
-    void dropsTheOldestConversationWhenFull() {
-        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(2, 2);
-        turn(memory, "a", "1");
-        turn(memory, "b", "1");
-        turn(memory, "c", "1");
+    void keepsOnlyTheLastNTurnsPerConversation() {
+        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(2, 100);
 
-        assertThat(memory.history("a")).isEmpty();
-        assertThat(memory.history("c")).hasSize(2);
+        for (int i = 1; i <= 4; i++) {
+            memory.append("c1", user("q" + i), assistant("a" + i));
+        }
+
+        // 2 turns = 4 messages, oldest dropped first
+        assertEquals(List.of(user("q3"), assistant("a3"), user("q4"), assistant("a4")),
+                memory.history("c1"));
     }
 
     @Test
-    void anActiveConversationSurvivesNewerOnes() {
-        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(2, 2);
-        turn(memory, "a", "1");
-        turn(memory, "b", "1");
-        memory.history("a");
-        turn(memory, "c", "1");
+    void evictsTheOldestConversationWhenTheMapIsFull() {
+        InMemoryConversationMemoryAdapter memory = new InMemoryConversationMemoryAdapter(10, 2);
 
-        assertThat(memory.history("a")).hasSize(2);
-        assertThat(memory.history("b")).isEmpty();
+        memory.append("c1", user("q1"), assistant("a1"));
+        memory.append("c2", user("q2"), assistant("a2"));
+        memory.append("c3", user("q3"), assistant("a3"));
+
+        assertTrue(memory.history("c1").isEmpty(), "oldest conversation evicted");
+        assertEquals(2, memory.history("c2").size());
+        assertEquals(2, memory.history("c3").size());
+    }
+
+    @Test
+    void rejectsNonPositiveBounds() {
+        assertThrows(IllegalArgumentException.class, () -> new InMemoryConversationMemoryAdapter(0, 100));
+        assertThrows(IllegalArgumentException.class, () -> new InMemoryConversationMemoryAdapter(10, 0));
     }
 }

@@ -1,7 +1,12 @@
 package com.fleetpulse.assistant.adapters.security;
 
+import com.fleetpulse.websecurity.JsonAccessDeniedHandler;
+import com.fleetpulse.websecurity.JsonAuthenticationEntryPoint;
+import com.fleetpulse.websecurity.KeycloakRolesConverter;
+import com.fleetpulse.websecurity.WebSecuritySupport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,6 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
+@Import(WebSecuritySupport.class)
 class SecurityConfig {
 
     /** Paths without a Keycloak token. */

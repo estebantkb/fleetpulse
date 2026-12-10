@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.security;
 
+import com.fleetpulse.websecurity.ApiErrorWriter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;

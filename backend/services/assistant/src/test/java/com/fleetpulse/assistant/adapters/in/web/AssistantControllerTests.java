@@ -1,94 +1,151 @@
 package com.fleetpulse.assistant.adapters.in.web;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fleetpulse.assistant.application.port.out.ChatModelPort;
+import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
+import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.when;
-
-/** The real security chain and use case; only the LLM is replaced. */
+/**
+ * FTW-78: web adapter tests with a mocked {@link JwtDecoder} (the Keycloak JWKS is not needed).
+ * Default configuration ({@code assistant.llm.provider=none}), so no API key is required.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AssistantControllerTests {
-    private static final String BODY = "{\"question\":\"How many vehicles are online?\"}";
 
     @Autowired
     private MockMvc mvc;
+
     @MockitoBean
-    private ChatModelPort chatModel;
+    private JwtDecoder decoder;
 
-    private static org.springframework.test.web.servlet.request.RequestPostProcessor admin() {
-        return jwt().jwt(token -> token.subject("admin-a"))
-                .authorities(List.of(new SimpleGrantedAuthority("ROLE_ACCOUNT_ADMIN")));
-    }
+    @MockitoBean
+    private AskAssistantUseCase askAssistant;
 
     @Test
-    void accountAdminGetsAnAnswerAndAConversationId() throws Exception {
-        when(chatModel.complete(anyList())).thenReturn("Two vehicles are online.");
+    void askReturnsAnswerAndConversationIdForAccountAdmin() throws Exception {
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+        when(askAssistant.execute(eq("admin-a"), eq("Is DEMO-001 online?"), isNull()))
+                .thenReturn(new AssistantAnswer("Yes, DEMO-001 is online", "conv-1"));
 
-        mvc.perform(post(AssistantController.PATH).with(admin())
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.answer").value("Two vehicles are online."))
-                .andExpect(jsonPath("$.conversationId").isNotEmpty());
-    }
-
-    @Test
-    void aProviderFailureIsAServiceUnavailableError() throws Exception {
-        when(chatModel.complete(anyList())).thenThrow(
-                new com.fleetpulse.assistant.application.port.out.ChatModelUnavailableException(
-                        new IllegalStateException("429 Too Many Requests")));
-
-        mvc.perform(post(AssistantController.PATH).with(admin())
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("ASSISTANT_UNAVAILABLE"))
-                .andExpect(jsonPath("$.message").value("The language model did not answer"));
-    }
-
-    @Test
-    void rejectsAnOversizedConversationId() throws Exception {
-        mvc.perform(post(AssistantController.PATH).with(admin()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"question\":\"hi\",\"conversationId\":\"" + "c".repeat(65) + "\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void requiresAToken() throws Exception {
-        mvc.perform(post(AssistantController.PATH).contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void otherRolesAreForbidden() throws Exception {
         mvc.perform(post(AssistantController.PATH)
-                        .with(jwt().authorities(List.of(new SimpleGrantedAuthority("ROLE_DRIVER"))))
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isForbidden());
+                        .header("Authorization", "Bearer admin-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"Is DEMO-001 online?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value("Yes, DEMO-001 is online"))
+                .andExpect(jsonPath("$.conversationId").value("conv-1"));
+
+        // The account/user id comes from the token subject, never from the body.
+        verify(askAssistant).execute("admin-a", "Is DEMO-001 online?", null);
     }
 
     @Test
-    void rejectsAnEmptyOrTooLongQuestion() throws Exception {
-        mvc.perform(post(AssistantController.PATH).with(admin())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"question\":\" \"}"))
+    void passesTheConversationIdThrough() throws Exception {
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+        when(askAssistant.execute("admin-a", "And DEMO-002?", "conv-1"))
+                .thenReturn(new AssistantAnswer("DEMO-002 is offline", "conv-1"));
+
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer admin-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"And DEMO-002?\",\"conversationId\":\"conv-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversationId").value("conv-1"));
+    }
+
+    @Test
+    void rejectsMissingAndInvalidTokensWithErrorSchema() throws Exception {
+        mvc.perform(post(AssistantController.PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"hi\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        when(decoder.decode("bad-token")).thenThrow(new BadJwtException("bad token"));
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer bad-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"hi\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(askAssistant);
+    }
+
+    @Test
+    void rejectsRolesWithoutAccessWithErrorSchema() throws Exception {
+        when(decoder.decode("driver-token")).thenReturn(jwt("driver-1", "DRIVER"));
+
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer driver-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"hi\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(askAssistant);
+    }
+
+    @Test
+    void rejectsBlankOrTooLongQuestionWithErrorSchema() throws Exception {
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer admin-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"  \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
-        mvc.perform(post(AssistantController.PATH).with(admin())
+
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\":\"" + "x".repeat(501) + "\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+
+        verifyNoInteractions(askAssistant);
+    }
+
+    @Test
+    void rejectsMalformedJsonWithErrorSchema() throws Exception {
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+
+        mvc.perform(post(AssistantController.PATH)
+                        .header("Authorization", "Bearer admin-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_JSON"));
+
+        verifyNoInteractions(askAssistant);
+    }
+
+    private static Jwt jwt(String subject, String role) {
+        return Jwt.withTokenValue("token")
+                .header("alg", "RS256")
+                .subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(role)))
+                .build();
     }
 }

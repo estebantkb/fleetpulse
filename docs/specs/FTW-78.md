@@ -112,6 +112,8 @@ Done:
 - Hexagonal layout: `AskAssistantUseCase`, ports `ChatModelPort`, `ConversationMemoryPort`
   and `LoadFleetContextPort`.
 - Bounded in-memory conversation memory (LRU), keyed by token subject and `conversationId`.
+- The Keycloak role mapping and the JSON 401/403 answers moved from core-api to the shared
+  library `backend/libs/web-security`, used by core-api and the assistant (no copies).
 
 Still to do (acceptance criteria 1, 3, 4, 5, 6 and 7):
 
