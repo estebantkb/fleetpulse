@@ -8,7 +8,8 @@ Workflows (all actions pinned to a full commit SHA):
 
 | File | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | every PR and every push to `dev`, `test`, `main` | `pnpm install --frozen-lockfile` + `pnpm turbo run lint test build` (front-end) in parallel with `./gradlew build` (back-end) |
+| `.github/workflows/ci.yml` | every PR and every push to `dev`, `test`, `main` | `Frontend (pnpm / turbo)` (lint, typecheck, build, Vitest `lcov` coverage) and `Backend (Gradle)` (`./gradlew build jacocoTestReport`) in parallel, followed by `Quality analysis` (SonarCloud scan reusing those artifacts; see [sonarqube.md](sonarqube.md)) |
+| `.github/workflows/commitlint.yml` | every PR to `dev`, `test`, `main` | validates Conventional Commits + Jira key (`Commit messages`) |
 | `.github/workflows/deploy.yml` | push to `test` (QA) and push to `main` (production) | discover every `Dockerfile` (backend services and front-end apps) → build/push images to Docker Hub. Publishing the moving tags **is** the deploy: the replicas' `fleetpulse-sync` timer pulls the branch and the images (no SSH) |
 
 ## 1. Secrets to create
@@ -19,6 +20,7 @@ Repo → Settings → Secrets and variables → Actions → **New repository sec
 | --- | --- | --- |
 | `DOCKERHUB_USERNAME` | Docker Hub user/namespace | `deploy.yml` (image tags + login) |
 | `DOCKERHUB_TOKEN` | Docker Hub **access token** (not the password) | `deploy.yml` (login) |
+| `SONAR_TOKEN` | SonarCloud analysis token (see [sonarqube.md](sonarqube.md)) | `ci.yml` (`Quality analysis`) |
 
 There is no host or SSH secret any more (FTW-48): CI only pushes images, and the
 replicas pull them by themselves. The pipeline never opens an SSH session; see
@@ -46,8 +48,9 @@ Repo → Settings → Branches → Add branch rule for **each** of `dev`, `test`
 `main`:
 
 - Require a pull request before merging → **1 approval**.
-- Require status checks to pass → select **`Frontend (pnpm / turbo)`** and
-  **`Backend (Gradle)`** (the two `ci.yml` job names).
+- Require status checks to pass → select **`Frontend (pnpm / turbo)`**,
+  **`Backend (Gradle)`**, **`Quality analysis`** (from `ci.yml`; on `dev` and `test`)
+  and **`Commit messages`** (from `commitlint.yml`).
 - Require conversation resolution before merging.
 - Do **not** allow force pushes or deletions.
 
