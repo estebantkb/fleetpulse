@@ -97,7 +97,7 @@ compose service, so the same image runs in both environments.
 
 ### 4.1 Tag scheme (CI vs. manual)
 
-- **CI (`deploy.yml`):** tags images with `<svc>-<full-commit-sha>` and the floating environment tag `<svc>-qa` (test) or `<svc>-prod` (main). On main it also publishes `<svc>-<MAJOR.MINOR.PATCH>` and refuses to overwrite it (bump `VERSION` first).
+- **CI (`deploy.yml`):** follows *Build Once, Deploy Many*. On `test` (QA), builds changed services once and tags `<svc>-v<run_number>`, `<svc>-<full-commit-sha>` and `<svc>-qa`. On `main` (production), never rebuilds: promotes the exact `<svc>-qa` manifest digest via `docker buildx imagetools create` to `<svc>-prod`, `<svc>-<MAJOR.MINOR.PATCH>` (refusing to overwrite an existing release tag — bump `VERSION` first), `<svc>-v<run_number>` and `<svc>-<full-commit-sha>`, skipping services whose prod digest already matches QA.
 - **Manual runbook (`manual-deploy.md`):** tags images with `qa-<short-sha>` and promotes the exact same digest to `prod-<short-sha>` via `docker buildx imagetools create`.
 
 ### 4.2 How the images reach `compose.qa/prod.yaml`
