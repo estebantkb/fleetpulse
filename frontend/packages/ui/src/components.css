@@ -23,3 +23,25 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.fp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-badge--online {
+  color: var(--color-status-success);
+}
+
+.fp-badge--offline,
+.fp-badge--no-data {
+  color: var(--color-text-muted);
+}
+
+.fp-badge--alert {
+  color: var(--color-status-danger);
+}
