@@ -19,7 +19,7 @@ The alert types from the database schema (`SOS`, `OFF_ROUTE`, `OVER_SPEED`, `LOW
 ADR-016: backend services follow hexagonal architecture; React apps follow MVVM.
 NFR-05: a status is never shown by color alone (icon + text). Follow the same pattern as `StatusBadge`.
 
-Figma frames are provided by the user (not created by this task).
+Figma: the file FleetPulse · Live map states · FTW-65 (https://www.figma.com/design/4u0IK0ZlerFDp7gxwpNOet) holds the Map state, Map legend and Map alert components, the live map screens (web 1440 and mobile web 390, light and dark) and the accessibility page. It uses the same variables and text styles as the other FleetPulse files. Light colors match the --color-map-* tokens; dark colors are #4ade80, #a3afbf, #fb923c, #7aa7f7 and #f87171 (Figma only, not yet in tokens.css).
 
 ## 2. Requirement
 
@@ -36,7 +36,6 @@ Figma frames are provided by the user (not created by this task).
   - Map library integration (Leaflet, Mapbox, etc.) – no map library dependency in `packages/ui`
   - Actual live map view (FTW-61)
   - Driver/customer view pages (FTW-62)
-  - Figma design work
 
 ## 3. Contract
 
@@ -104,7 +103,8 @@ Not applicable – these are pure UI components with no runtime side effects.
 ## 9. Links
 
 - Jira: FTW-65
-- Confluence: UI/UX map states frames (provided by user)
+- Figma: https://www.figma.com/design/4u0IK0ZlerFDp7gxwpNOet
+- Confluence: 3. UX/UI, Figma files table (https://brunosapedro123.atlassian.net/wiki/spaces/FleetPulse1/pages/7307265)
 - Pull request: (when opened)
 
 ---
