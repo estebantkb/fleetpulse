@@ -34,4 +34,9 @@ public enum Plan {
     public boolean acceptsMainDevice(String deviceType) {
         return this == PERSONAL || "COBAN".equals(deviceType);
     }
+
+    /** Only Fleet and Business have drivers and vehicle owners; Personal has one user (US-04 #5). */
+    public boolean allowsUserManagement() {
+        return this != PERSONAL;
+    }
 }

@@ -57,6 +57,8 @@ class SecurityConfig {
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         // x-roles of createVehicle in the contract (FTW-116).
                         .requestMatchers(HttpMethod.POST, "/api/v1/vehicles").hasRole("ACCOUNT_ADMIN")
+                        // x-roles of the users endpoints in the contract (FTW-117).
+                        .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ACCOUNT_ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)

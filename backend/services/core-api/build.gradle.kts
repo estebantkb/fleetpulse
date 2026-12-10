@@ -38,6 +38,9 @@ val postgresSchema = rootProject.file("infra/db/postgres/schema.sql")
 
 tasks.test {
     inputs.file(postgresSchema).withPropertyName("postgresSchema")
+    val realm = rootProject.file("infra/keycloak/realm-fleetpulse.json")
+    inputs.file(realm).withPropertyName("fleetpulseRealm")
+    systemProperty("fleetpulse.realm-file", realm.absolutePath)
     systemProperty("fleetpulse.schema-sql", postgresSchema.absolutePath)
     // FTW-60: most tests have no Redis, so the Redis channel subscription is off; the WebSocket
     // integration test turns it on with its own Redis container.
