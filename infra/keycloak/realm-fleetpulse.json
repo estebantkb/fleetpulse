@@ -188,5 +188,31 @@
         }
       ]
     }
-  ]
+  ],
+  "users": [
+    {
+      "username": "service-account-fleetpulse-backend",
+      "enabled": true,
+      "serviceAccountClientId": "fleetpulse-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "fleetpulse-backend",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    ]
+  }
 }
