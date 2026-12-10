@@ -446,8 +446,9 @@ services:
           memory: 256M
 
   customer-page:
-    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
-    profiles: ["web"]
+    # Own profile so COMPOSE_PROFILES=web can start the landing and the CMS before this
+    # image exists (FTW-123); add "customer" to COMPOSE_PROFILES once it is published.
+    profiles: ["customer"]
     image: "${CUSTOMER_PAGE_IMAGE:-fleetpulse-customer-page:prod}"
     restart: unless-stopped
     environment:
