@@ -310,6 +310,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
       CORE_API_URL: http://core-api:8081
       LLM_API_KEY_NAME: "${LLM_API_KEY_NAME:-}"
+      # FTW-78: JWT check and the OpenAI-compatible chat model ("none" = assistant answers 503).
+      KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      ASSISTANT_LLM_PROVIDER: "${ASSISTANT_LLM_PROVIDER:-none}"
+      ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
+      ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
+      ASSISTANT_LLM_MODEL: "${ASSISTANT_LLM_MODEL:-gpt-4o-mini}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "8080"

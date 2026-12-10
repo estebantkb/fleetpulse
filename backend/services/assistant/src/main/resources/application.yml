@@ -1,3 +1,50 @@
 spring:
   application:
     name: assistant
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
+  ai:
+    # The ChatClient is built in AssistantConfiguration only when a chat model exists.
+    chat:
+      client:
+        enabled: false
+    model:
+      # FTW-78: "none" keeps the chat model off (no key needed); set "openai" with the key.
+      chat: ${ASSISTANT_LLM_PROVIDER:none}
+    openai:
+      # Any OpenAI-compatible endpoint works (OpenAI, NVIDIA NIM, a local server...); include /v1.
+      base-url: ${ASSISTANT_LLM_BASE_URL:https://api.openai.com/v1}
+      api-key: ${ASSISTANT_LLM_API_KEY:}
+      chat:
+        options:
+          model: ${ASSISTANT_LLM_MODEL:gpt-4o-mini}
+          temperature: 0.2
+
+fleetpulse:
+  assistant:
+    # Bounds of the in-memory conversation memory (per service instance).
+    max-turns: 10
+    max-conversations: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "qa | prod"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
