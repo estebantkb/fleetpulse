@@ -1,0 +1,216 @@
+# Security scans - FTW-101 (OWASP A03, A05, A06)
+#
+# Kept out of ci.yml on purpose: the NVD download and the ZAP container are slow
+# and none of these jobs is a required check yet, so the required CI checks
+# (Frontend, Backend, Quality analysis) never wait for them.
+#
+# Triggers:
+#   - pull_request to `dev`, `test` and `main` (docs-only diffs are skipped)
+#   - weekly schedule (Mondays 03:00 UTC): new advisories are published even when
+#     nobody touches the repository
+#   - workflow_dispatch: run the scans and the ZAP baseline on demand
+#   - workflow_run of `Deploy` on `test`: every successful QA deploy gets a ZAP
+#     baseline against the QA host (repository variable `QA_BASE_URL`)
+#
+# Jobs:
+#   1. dependency-check - OWASP Dependency-Check for every backend/service with
+#                         HTML + SARIF reports. Fails the job only on CVSS >= 9
+#                         (failBuildOnCVSS in build.gradle.kts).
+#   2. pnpm-audit       - `pnpm audit --audit-level=high`, report only for now
+#                         (continue-on-error): the JSON is uploaded, the table
+#                         stays in the job log.
+#   3. zap-baseline     - zaproxy/action-baseline against QA, non-blocking,
+#                         with .zap/rules.tsv for false positives.
+#
+# All actions are pinned to a full commit SHA with the version in a comment, as
+# in ci.yml. Dependabot keeps them fresh; never replace a SHA with a tag.
+
+name: Security
+
+on:
+  pull_request:
+    branches: [dev, test, main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [test]
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-check:
+    name: Dependency-Check
+    # A completed Deploy only runs the ZAP job; the dependency scan belongs to
+    # PRs, the schedule and manual runs.
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    # Without an NVD API key the first download is slow; cap it so a stuck run
+    # does not hold a runner for hours.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # Needed by github/codeql-action/upload-sarif.
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # The NVD data directory is shared by every service (build.gradle.kts). The
+      # week in the key keeps one snapshot per week; restore-keys starts the new
+      # week from the latest previous snapshot instead of downloading it again.
+      - name: Compute NVD cache week
+        id: nvd-week
+        run: echo "week=$(date -u +%Y-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache NVD data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ steps.nvd-week.outputs.week }}
+          restore-keys: |
+            dependency-check-data-${{ runner.os }}-
+
+      - name: Warn when NVD_API_KEY is not set
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::warning::NVD_API_KEY is not set; the NVD update is slower and may be throttled."
+          fi
+
+      - name: Analyze dependencies
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace
+
+      # upload-sarif needs one file per service name; the Gradle task writes the
+      # same file name in every module.
+      - name: Collect SARIF reports
+        if: always()
+        run: |
+          mkdir -p sarif
+          for report in backend/services/*/build/reports/dependency-check-report.sarif; do
+            [ -f "$report" ] || continue
+            service=$(basename "$(dirname "$(dirname "$(dirname "$report")")")")
+            cp "$report" "sarif/${service}.sarif"
+          done
+          ls -la sarif
+
+      # Fork PRs have a read-only token, so the upload is limited to same-repo
+      # branches (where security-events: write is available).
+      - name: Upload SARIF to code scanning
+        if: |
+          always() &&
+          hashFiles('sarif/*.sarif') != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
+        with:
+          sarif_file: sarif
+          category: dependency-check
+
+      - name: Upload HTML reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-check-reports
+          path: backend/services/*/build/reports/dependency-check-report.html
+          if-no-files-found: ignore
+          retention-days: 7
+
+  pnpm-audit:
+    name: pnpm audit
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # pnpm must be installed before setup-node so it can hash the lockfile.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # Report only for now: a high advisory is printed and uploaded but does not
+      # block the pull request. Remove `continue-on-error` once the backlog is 0.
+      - name: Audit high and critical advisories
+        continue-on-error: true
+        run: |
+          pnpm audit --json > pnpm-audit.json || true
+          pnpm audit --audit-level=high
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pnpm-audit
+          path: pnpm-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  zap-baseline:
+    name: ZAP baseline (QA)
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'test')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # QA_BASE_URL is a repository variable (Settings > Secrets and variables >
+      # Actions > Variables), not a secret: it is a public URL.
+      - name: Check QA_BASE_URL
+        id: qa
+        env:
+          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+        run: |
+          if [ -z "$QA_BASE_URL" ]; then
+            echo "::warning::QA_BASE_URL repository variable is not set; skipping the ZAP baseline."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "target=$QA_BASE_URL" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.qa.outputs.run == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # On workflow_run, scan the exact commit that reached QA.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # Non-blocking (`fail_action: false`) until the QA baseline is clean; the
+      # HTML/JSON reports are uploaded by the action as an artifact.
+      - name: ZAP Baseline scan
+        if: steps.qa.outputs.run == 'true'
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: ${{ steps.qa.outputs.target }}
+          rules_file_name: '.zap/rules.tsv'
+          fail_action: false
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report
