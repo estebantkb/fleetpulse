@@ -251,8 +251,54 @@ body {
   left: 20px;
 }
 
+.fp-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.fp-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+.fp-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.fp-table td:first-child {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.fp-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 /* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
-   the list goes under the map. */
+   the list goes under the map and the table becomes cards. */
 @media (max-width: 768px) {
   .fp-shell {
     flex-direction: column-reverse;
@@ -308,5 +354,39 @@ body {
 
   .fp-content {
     padding: 16px;
+  }
+
+  .fp-table,
+  .fp-table tbody,
+  .fp-table tr,
+  .fp-table td {
+    display: block;
+  }
+
+  .fp-table {
+    border: 0;
+    background: none;
+  }
+
+  .fp-table thead {
+    display: none;
+  }
+
+  .fp-table tr {
+    margin-bottom: 8px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-card);
+  }
+
+  .fp-table td {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .fp-table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
   }
 }

@@ -64,8 +64,8 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
   }
 
   return (
-    <table>
-      <caption>Vehicles</caption>
+    <table className="fp-table">
+      <caption className="fp-sr-only">Vehicles</caption>
       <thead>
         <tr>
           {COLUMNS.map((column) => (
@@ -78,14 +78,17 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
       <tbody>
         {rows.map((row) => (
           <tr key={row.id}>
-            <td>{row.plate}</td>
-            <td>{row.model}</td>
-            <td>{row.deviceType}</td>
-            <td>
+            {/* data-label names each cell when the table becomes cards on phones. */}
+            <td data-label="Plate">{row.plate}</td>
+            <td data-label="Model">{row.model}</td>
+            <td data-label="Device type">
+              <span className="fp-tag">{row.deviceType}</span>
+            </td>
+            <td data-label="Status">
               <StatusBadge status={row.status} />
             </td>
-            <td>{row.speed}</td>
-            <td>{row.lastPosition}</td>
+            <td data-label="Speed">{row.speed}</td>
+            <td data-label="Last position">{row.lastPosition}</td>
           </tr>
         ))}
       </tbody>
