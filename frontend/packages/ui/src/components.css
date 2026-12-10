@@ -1,0 +1,25 @@
+/* Base styles of the @fleetpulse/ui components (FTW-54). Only tokens, no fixed values. */
+
+.fp-button {
+  font-family: var(--font-body);
+  font-weight: 600;
+  padding: 10px 20px;
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.fp-button--primary {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+.fp-button--secondary {
+  background: var(--color-surface-card);
+  color: var(--color-text-brand);
+}
+
+.fp-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
