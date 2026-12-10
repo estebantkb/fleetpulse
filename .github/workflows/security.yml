@@ -98,10 +98,15 @@ jobs:
             echo "::warning::NVD_API_KEY is not set; the NVD update is slower and may be throttled."
           fi
 
+      # A missing secret arrives as an empty NVD_API_KEY, which Dependency-Check
+      # rejects as an invalid key instead of ignoring it: unset it so the scan runs
+      # without a key (slower) rather than failing.
       - name: Analyze dependencies
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then unset NVD_API_KEY; fi
+          ./gradlew dependencyCheckAnalyze --no-daemon --stacktrace
 
       # upload-sarif needs one file per service name; the Gradle task writes the
       # same file name in every module.
