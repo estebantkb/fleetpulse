@@ -23,11 +23,13 @@ class SecurityConfig {
      * Paths without a Keycloak token. Same list as the API gateway
      * ({@code fleetpulse.gateway.security.public-paths}): the customer tracking link, OsmAnd
      * ingestion and public positions check their own token or IMEI in core-api (contract
-     * {@code paths/public.yaml} and {@code paths/devices.yaml}).
+     * {@code paths/public.yaml} and {@code paths/devices.yaml}). The {@code /ws} handshake cannot
+     * carry a bearer header from a browser: the token is checked on the STOMP CONNECT (FTW-60).
      */
     static final String[] PUBLIC_PATHS = {
         "/actuator/health", "/actuator/health/**",
-        "/api/public/**", "/api/osmand", "/api/osmand/**", "/api/positions"
+        "/api/public/**", "/api/osmand", "/api/osmand/**", "/api/positions",
+        "/ws", "/ws/**"
     };
 
     @Bean
