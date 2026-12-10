@@ -52,29 +52,15 @@ and their digests before connecting to EC2.
 
 ## 3. Deploy to QA
 
-SSH into the QA host, pull the latest compose/Caddy config, update the image tags in `~/fleetpulse/.env`, and restart the stack:
+QA updates itself ([FTW-132](../specs/FTW-132.md)). Cloudflare sends `qa.fleetpulse.systems` to
+`fleetpulse-alb`, which forwards it to the EC2 `fleetpulse-qa-replica`. A merge to `test` runs
+`deploy.yml`, which publishes the `<service>-qa` images; every 5 minutes the replica's
+`fleetpulse-sync` timer pulls `test` and those images and runs `docker compose up -d`. The image
+names and other settings come from SSM (`/fleetpulse/qa/env/`), not from a file on the server.
 
-```bash
-ssh -i ~/.ssh/<key>.pem ec2-user@<QA_HOST>
-cd ~/fleetpulse
-git fetch --prune origin && git pull --ff-only
-```
-
-Update `~/fleetpulse/.env` with the QA image tags built in step 2:
-
-```dotenv
-FLEET_APP_IMAGE=docker.io/bnsampedro/fleetpulsefrontend:fleet-app-<sha>
-CORE_API_IMAGE=docker.io/bnsampedro/fleetpulsebackend:core-api-<sha>
-API_GATEWAY_IMAGE=docker.io/bnsampedro/fleetpulsebackend:api-gateway-<sha>
-```
-
-For the Sprint 2 vehicle-list demo, pull and start the required services. Compose starts their declared dependencies, including the databases and Keycloak. A full-stack pull also requires published images for services outside this demo.
-
-```bash
-docker compose --env-file infra/.env -f infra/compose.qa.yaml pull fleet-app core-api api-gateway
-docker compose --env-file infra/.env -f infra/compose.qa.yaml up -d fleet-app core-api api-gateway caddy
-docker compose --env-file infra/.env -f infra/compose.qa.yaml ps fleet-app core-api api-gateway caddy
-```
+To deploy: merge the `dev` → `test` pull request, wait for the Deploy run to succeed, and check
+that the target group `fleetpulse-qa-app` stays healthy. Then run step 4. If the Deploy run
+failed, publish the images by hand (step 2); the replica picks them up on its next sync.
 
 ---
 
@@ -130,12 +116,11 @@ Run step 4 against the PROD hostname and record the tags and digests.
 
 ## 6. Roll Back
 
-Set the previous fixed tags (`<service>-<sha>` in QA, `<service>-<VERSION>` in PROD) in `~/fleetpulse/infra/.env` on the affected host. Set `DEPLOY_ENV` to `qa` on QA or `prod` on PROD, then pull and recreate the affected services:
+In QA, revert the merge on `test`, or set the previous `<service>-<sha>` tag in SSM; the replica applies it on its next sync. In PROD, set the previous `<service>-<VERSION>` tags in `~/fleetpulse/infra/.env`, then pull and recreate the affected services:
 
 ```bash
-DEPLOY_ENV=qa  # Use prod on the production host.
-docker compose --env-file infra/.env -f "infra/compose.${DEPLOY_ENV}.yaml" pull fleet-app core-api api-gateway
-docker compose --env-file infra/.env -f "infra/compose.${DEPLOY_ENV}.yaml" up -d fleet-app core-api api-gateway
+docker compose --env-file infra/.env -f infra/compose.prod.yaml pull fleet-app core-api api-gateway
+docker compose --env-file infra/.env -f infra/compose.prod.yaml up -d fleet-app core-api api-gateway
 ```
 
 Repeat the validation in step 4 against the affected hostname.
