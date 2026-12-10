@@ -35,6 +35,9 @@ sonar {
             listOf(
                 "**/*.test.ts",
                 "**/*.test.tsx",
+                "**/*.spec.ts",
+                "**/*.spec.tsx",
+                "**/*.d.ts",
                 "**/node_modules/**",
                 "**/dist/**",
                 "**/src-tauri/**",
