@@ -140,9 +140,10 @@ resource "aws_launch_template" "replica" {
     device_name = "/dev/xvda"
 
     ebs {
-      volume_size           = var.root_volume_size
-      volume_type           = "gp3"
-      encrypted             = true
+      volume_size = var.root_volume_size
+      volume_type = "gp3"
+      # Learner Lab's voclabs role cannot use the aws/ebs KMS key; encrypted EBS launches fail with Client.InternalError.
+      encrypted             = false
       delete_on_termination = true
     }
   }

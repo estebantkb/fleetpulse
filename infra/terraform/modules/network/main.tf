@@ -101,11 +101,12 @@ resource "aws_vpc_endpoint" "gateway" {
 }
 
 # -----------------------------------------------------------------------------
-# sg-alb: the only security group open to the internet.
+# sg-alb: the only security group open to the internet (Cloudflare-only by default).
 # -----------------------------------------------------------------------------
 
 resource "aws_security_group" "alb" {
   name_prefix = "${var.name_prefix}-alb-"
+  # Keep the original description so AWS does not force-replace sg-alb while QA/PROD reference it.
   description = "FleetPulse ALB: 80 and 443 from the internet"
   vpc_id      = aws_vpc.this.id
 
@@ -117,7 +118,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb" {
-  for_each = toset(["80", "443"])
+  for_each = var.cloudflare_only ? toset([]) : toset(["80", "443"])
 
   security_group_id = aws_security_group.alb.id
   description       = "Port ${each.key} from the internet"

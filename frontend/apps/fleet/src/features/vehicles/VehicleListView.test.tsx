@@ -8,15 +8,18 @@ const row: VehicleRow = {
   plate: "PBA-1234",
   model: "Toyota Hilux",
   deviceType: "COBAN",
-  status: "Online",
+  status: "online",
   speed: "43 km/h",
   lastPosition: "12/2/26, 10:30 AM",
+  position: [-2.19, -79.88],
 };
 
-function renderView(state: Parameters<typeof VehicleListView>[0]["state"], rows: VehicleRow[] = []) {
+type Props = Parameters<typeof VehicleListView>[0];
+
+function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table") {
   const onRetry = vi.fn();
   const onSignIn = vi.fn();
-  render(<VehicleListView state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />);
+  render(<VehicleListView variant={variant} state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />);
   return { onRetry, onSignIn };
 }
 
@@ -57,6 +60,12 @@ describe("VehicleListView", () => {
       "Last position",
     ]);
     const cells = screen.getAllByRole("cell").map((td) => td.textContent);
-    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "COBAN", "Online", "43 km/h", "12/2/26, 10:30 AM"]);
+    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "COBAN", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
+  });
+
+  it("shows one card per vehicle for the live map panel", () => {
+    renderView("ready", [row], "cards");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●OnlineToyota Hilux · 43 km/h12/2/26, 10:30 AM");
   });
 });

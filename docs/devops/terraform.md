@@ -187,10 +187,12 @@ terraform apply
      --name /fleetpulse/qa/dockerhub/TOKEN --value '<Docker Hub read-only access token>'
    ```
 
-3. **Images.** `deploy.yml` pushes the backend images to
-   `bnsampedro/fleetpulsebackend` with the moving tags `<svc>-qa` / `<svc>-prod`.
-   The fleet web app is not built by CI yet: push it by hand as
-   `bnsampedro/fleetpulsefrontend:fleet-app-qa` (and `fleet-app-prod`).
+3. **Images.** `deploy.yml` pushes every image that has a Dockerfile: backend
+   services to `bnsampedro/fleetpulsebackend` and the fleet app to
+   `bnsampedro/fleetpulsefrontend`, all with the moving tags `<svc>-qa` /
+   `<svc>-prod` (the fleet app is `fleet-app-qa` / `fleet-app-prod`). Nothing is
+   pushed by hand any more; the replicas' `fleetpulse-sync` timer pulls those
+   tags every 5 minutes.
 
 4. When the replicas are healthy, set `asg_health_check_type = "ELB"` so an
    unhealthy replica gets replaced, and `replicas = 3` for one per AZ.
